@@ -106,6 +106,20 @@ const groups = [
     layout: 'solo',
     items: [{ label: 'Kahoot!', sub: 'rejoindre avec le code PIN', href: 'https://kahoot.it/', color: 'purple' }],
   },
+  {
+    title: 'Groupe WhatsApp',
+    layout: 'solo',
+    // QR code encodes the same invite link as the button (public/ialab/whatsapp-qr.svg).
+    qr: '/ialab/whatsapp-qr.svg',
+    qrHint: 'Scannez ce code QR pour rejoindre le groupe',
+    items: [
+      {
+        label: 'Rejoindre le groupe',
+        href: 'https://chat.whatsapp.com/By4mQ35PXfSAGzj0Kvqb2k',
+        color: 'whatsapp',
+      },
+    ],
+  },
 ]
 ---
 
@@ -376,6 +390,30 @@ const groups = [
         --ink: #46178f;
         --on: #fff;
       }
+      .tube.whatsapp {
+        --c: #1daa61;
+        --ink: #15803d;
+        --on: #fff;
+      }
+      .qr {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        margin: 0 auto 12px;
+      }
+      .qr img {
+        width: 180px;
+        height: 180px;
+        padding: 6px;
+        border: 2.5px solid #1daa61;
+        border-radius: 16px;
+        background: #fff;
+      }
+      .qr figcaption {
+        font-size: 0.85em;
+        color: #555;
+      }
       /* AI assistants: each in its brand colour, logo next to the name */
       .tube.claude {
         --c: #d97757;
@@ -550,6 +588,12 @@ const groups = [
                 {g.title}
                 {g.audience && <span class="audience">{g.audience}</span>}
               </h2>
+              {g.qr && (
+                <figure class="qr">
+                  <img src={g.qr} alt={`Code QR : ${g.title}`} width="180" height="180" />
+                  <figcaption>{g.qrHint}</figcaption>
+                </figure>
+              )}
               <div class="tubes">
                 {g.items.map((t) =>
                   t.files ? (
