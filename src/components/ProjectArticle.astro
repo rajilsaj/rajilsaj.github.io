@@ -141,14 +141,26 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
 </div>
 <div class="editbar" id="editbar" hidden>
   <span id="edit-status">Editing — click any text to change it.</span>
+  <button type="button" id="edit-pending" hidden>Waiting (0)</button>
   <button type="button" id="edit-cancel">Discard</button>
-  <button type="button" id="edit-save" class="primary">Save &amp; publish</button>
+  <button type="button" id="edit-save" class="primary">Send for approval</button>
+</div>
+<div class="pending" id="pending-panel" hidden>
+  <p class="pending-head">Changes waiting for approval</p>
+  <ul id="pending-list"></ul>
+</div>
+<div class="preview-bar" id="preview-bar" hidden>
+  <span id="preview-label">Preview of a change waiting for approval</span>
+  <button type="button" id="preview-back">Back</button>
+  <button type="button" id="preview-reject">Reject</button>
+  <button type="button" id="preview-approve" class="primary">Approve &amp; publish</button>
 </div>
 
 <script>
   import TurndownService from 'turndown'
   // @ts-expect-error no types for this plugin
   import { gfm } from 'turndown-plugin-gfm'
+  import { marked } from 'marked'
 
   const body = document.getElementById('article-body') as HTMLElement
   const root = document.querySelector<HTMLElement>('.cc')!
@@ -240,6 +252,7 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
       location.href = location.pathname + '?edit'
     })
     document.getElementById('edit-save')!.addEventListener('click', () => save(status))
+    loadPending()
   }
 
   function toMarkdown(el: HTMLElement) {
@@ -263,26 +276,40 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
   }
   const yamlString = (s: string) => JSON.stringify(s.replace(/\s+/g, ' ').trim())
 
-  async function save(status: HTMLElement) {
-    let token = localStorage.getItem('gh_edit_token')
-    if (!token) {
-      token = prompt('GitHub token (fine-grained, Contents: read & write on rajilsaj.github.io). It stays in this browser.')
-      if (!token) return
-      localStorage.setItem('gh_edit_token', token.trim())
+  // ---------- GitHub access (the token stays in this browser) ----------
+  function token(ask = true) {
+    let t = localStorage.getItem('gh_edit_token')
+    if (!t && ask) {
+      t = prompt(
+        'GitHub token (fine-grained, for rajilsaj.github.io: Contents and Pull requests = Read and write). It stays in this browser.',
+      )
+      if (t) localStorage.setItem('gh_edit_token', t.trim())
     }
-    const headers = {
-      Authorization: `Bearer ${token.trim()}`,
+    return t?.trim() || null
+  }
+  async function gh(path: string, init: RequestInit = {}, needToken = true) {
+    const t = token(needToken)
+    const headers: Record<string, string> = {
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
     }
-    const api = `https://api.github.com/repos/${REPO}/contents/${FILE}`
+    if (t) headers.Authorization = `Bearer ${t}`
+    const res = await fetch(`https://api.github.com/repos/${REPO}${path}`, { ...init, headers })
+    if (res.status === 401) {
+      localStorage.removeItem('gh_edit_token')
+      throw new Error('token refused — try again to enter a new one')
+    }
+    return res
+  }
+  const slugLang = FILE.replace('src/content/projects/', '').replace('.md', '').replace('/', '-') // e.g. fr-ia-lab
+  const branchPrefix = `page-edit/${slugLang}-`
+
+  // Save = propose the change: new branch + pull request. Nothing goes live until it is approved.
+  async function save(status: HTMLElement) {
+    if (!token()) return
     try {
-      status.textContent = 'Saving…'
-      const cur = await fetch(`${api}?ref=${BRANCH}`, { headers })
-      if (cur.status === 401 || cur.status === 403) {
-        localStorage.removeItem('gh_edit_token')
-        throw new Error('token refused — click Save again to enter a new one')
-      }
+      status.textContent = 'Sending…'
+      const cur = await gh(`/contents/${FILE}?ref=${BRANCH}`)
       if (!cur.ok) throw new Error(`could not read the page file (${cur.status})`)
       const { sha, content } = await cur.json()
       const source = b64decode(content)
@@ -292,17 +319,139 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
       const dek = document.querySelector<HTMLElement>('[data-field="dek"]')!.innerText
       front = front.replace(/^title:.*$/m, `title: ${yamlString(title)}`).replace(/^dek:.*$/m, `dek: ${yamlString(dek)}`)
       const next = `---\n${front}\n---\n\n${toMarkdown(body)}`
-      const put = await fetch(api, {
+      if (next === source) {
+        status.textContent = 'No changes to send.'
+        return
+      }
+
+      const ref = await gh(`/git/ref/heads/${BRANCH}`)
+      if (!ref.ok) throw new Error(`could not read the site (${ref.status})`)
+      const base = (await ref.json()).object.sha
+      const branch = `${branchPrefix}${new Date().toISOString().replace(/[:.]/g, '-')}`
+      const mk = await gh('/git/refs', { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: base }) })
+      if (!mk.ok) throw new Error(`could not start the change (${mk.status})`)
+      const put = await gh(`/contents/${FILE}`, {
         method: 'PUT',
-        headers,
-        body: JSON.stringify({ message: `${title}: edit from the page`, content: b64encode(next), sha, branch: BRANCH }),
+        body: JSON.stringify({ message: `${title}: edit from the page`, content: b64encode(next), sha, branch }),
       })
-      if (!put.ok) throw new Error(`GitHub refused the save (${put.status})`)
-      status.textContent = 'Saved ✓ — live on the site in about a minute.'
+      if (!put.ok) throw new Error(`GitHub refused the change (${put.status})`)
+      const pr = await gh('/pulls', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: `Page edit: ${title} (${FILE.split('/').at(-2)})`,
+          head: branch,
+          base: BRANCH,
+          body: `Edit made from ${location.origin}${location.pathname}. Approve it from the page (Waiting → Approve & publish) or merge this pull request to put it live.`,
+        }),
+      })
+      if (!pr.ok) throw new Error(`could not send it for approval (${pr.status})`)
+      status.textContent = 'Sent ✓ — waiting for approval before it goes live.'
+      loadPending()
     } catch (err) {
-      status.textContent = `Not saved: ${(err as Error).message}`
+      status.textContent = `Not sent: ${(err as Error).message}`
     }
   }
+
+  // ---------- changes waiting for approval ----------
+  type PR = { number: number; title: string; html_url: string; created_at: string; user: { login: string }; head: { ref: string } }
+  let pending: PR[] = []
+  const pendingBtn = document.getElementById('edit-pending') as HTMLButtonElement
+  const panel = document.getElementById('pending-panel')!
+  const list = document.getElementById('pending-list')!
+
+  async function loadPending() {
+    try {
+      const res = await gh(`/pulls?state=open&base=${BRANCH}&per_page=50`, {}, false)
+      if (!res.ok) return
+      pending = ((await res.json()) as PR[]).filter((p) => p.head.ref.startsWith(branchPrefix))
+      pendingBtn.hidden = pending.length === 0
+      pendingBtn.textContent = `Waiting (${pending.length})`
+      list.innerHTML = ''
+      for (const p of pending) {
+        const li = document.createElement('li')
+        const when = new Date(p.created_at).toLocaleString()
+        li.innerHTML = `<span>#${p.number} · ${p.user.login} · ${when}</span>`
+        const prev = document.createElement('button')
+        prev.textContent = 'Preview'
+        prev.onclick = () => preview(p)
+        const diff = document.createElement('a')
+        diff.textContent = 'See changes'
+        diff.href = `${p.html_url}/files`
+        diff.target = '_blank'
+        diff.rel = 'noopener'
+        li.append(prev, diff)
+        list.append(li)
+      }
+      if (!pending.length) panel.hidden = true
+    } catch {
+      /* offline or rate-limited: just hide the list */
+    }
+  }
+  pendingBtn.addEventListener('click', () => (panel.hidden = !panel.hidden))
+
+  // Show the proposed version in place of the current text, with Approve / Reject.
+  const previewBar = document.getElementById('preview-bar')!
+  let original = ''
+  let current: PR | null = null
+  async function preview(p: PR) {
+    const res = await gh(`/contents/${FILE}?ref=${encodeURIComponent(p.head.ref)}`, {}, false)
+    if (!res.ok) return alert(`Could not load this change (${res.status})`)
+    const md = b64decode((await res.json()).content)
+    const bodyMd = md.replace(/^---\n[\s\S]*?\n---\n/, '')
+    if (!original) original = body.innerHTML
+    current = p
+    body.contentEditable = 'false'
+    body.innerHTML = await marked.parse(bodyMd)
+    body.classList.add('previewing')
+    document.getElementById('preview-label')!.textContent = `Preview of change #${p.number} by ${p.user.login} — not live yet`
+    panel.hidden = true
+    previewBar.hidden = false
+    document.getElementById('editbar')!.hidden = true
+    window.scrollTo({ top: body.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' })
+  }
+  function endPreview() {
+    if (original) body.innerHTML = original
+    original = ''
+    current = null
+    body.contentEditable = 'true'
+    body.classList.remove('previewing')
+    previewBar.hidden = true
+    document.getElementById('editbar')!.hidden = false
+  }
+  document.getElementById('preview-back')!.addEventListener('click', endPreview)
+  document.getElementById('preview-approve')!.addEventListener('click', async () => {
+    if (!current || !token()) return
+    const label = document.getElementById('preview-label')!
+    label.textContent = 'Publishing…'
+    const res = await gh(`/pulls/${current.number}/merge`, {
+      method: 'PUT',
+      body: JSON.stringify({ merge_method: 'squash', commit_title: current.title }),
+    })
+    if (!res.ok) {
+      label.textContent =
+        res.status === 405 || res.status === 409
+          ? 'Cannot publish: the page changed since this edit. Reject it and edit again.'
+          : `Cannot publish (${res.status}) — your token may not have approval rights.`
+      return
+    }
+    await gh(`/git/refs/heads/${current.head.ref}`, { method: 'DELETE' })
+    label.textContent = 'Approved ✓ — live on the site in about a minute.'
+    original = ''
+    setTimeout(() => {
+      previewBar.hidden = true
+      document.getElementById('editbar')!.hidden = false
+      loadPending()
+    }, 2500)
+  })
+  document.getElementById('preview-reject')!.addEventListener('click', async () => {
+    if (!current || !token()) return
+    if (!confirm(`Reject change #${current.number}? It will not be published.`)) return
+    const res = await gh(`/pulls/${current.number}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) })
+    if (!res.ok) return alert(`Could not reject it (${res.status})`)
+    await gh(`/git/refs/heads/${current.head.ref}`, { method: 'DELETE' })
+    endPreview()
+    loadPending()
+  })
 </script>
 
 <style>
@@ -816,6 +965,93 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
     border-color: var(--ink);
     color: var(--bg);
   }
+  .pending {
+    position: fixed;
+    z-index: 31;
+    left: 50%;
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(520px, calc(100% - 1rem));
+    max-height: 50vh;
+    overflow: auto;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    background: #1d1d1b;
+    border: 1px solid var(--line);
+    box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.6);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .pending-head {
+    margin: 0 0 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.7rem;
+  }
+  .pending ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pending :global(li) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.8rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .pending :global(li span) {
+    flex: 1 1 100%;
+  }
+  .pending :global(button),
+  .pending :global(a),
+  .preview-bar button {
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .preview-bar {
+    position: fixed;
+    z-index: 30;
+    left: 50%;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: max-content;
+    max-width: calc(100% - 1rem);
+    padding: 0.5rem 0.6rem 0.5rem 1rem;
+    border-radius: 18px;
+    background: #2a1f12;
+    border: 1px solid #6b4a1f;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+    color: #f0c27a;
+  }
+  .preview-bar button.primary {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+  .body:global(.previewing) {
+    outline: 2px dashed #6b4a1f;
+    outline-offset: 12px;
+    border-radius: 2px;
+  }
+  .pending[hidden],
+  .preview-bar[hidden],
+  .editbar [hidden],
   .editbar[hidden],
   .bubble[hidden] {
     display: none;
