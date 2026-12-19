@@ -1,11 +1,13 @@
 ---
 // Temporary home page: a steaming bowl of noodles while the site is being cooked.
-// The image is public/noodles-cooking.svg (the illustration in its original colours, with animated steam).
+// The image is src/assets/noodles-cooking.svg (illustration with animated steam), inlined so the
+// eyes can follow the mouse; when the mouse is still (or on phones) the eyes look around by themselves.
 // The previous home page is archived in src/pages/_index-archive.astro
 // (files starting with "_" are not published). To restore it:
 //   git mv src/pages/_index-archive.astro src/pages/index.astro
 import siteConfig from '../site.config'
 import { copyright } from '../copyright'
+import bowlSvg from '../assets/noodles-cooking.svg?raw'
 ---
 
 <!doctype html>
@@ -20,25 +22,77 @@ import { copyright } from '../copyright'
   </head>
   <body>
     <main>
-      <img
-        class="bowl"
-        src="/noodles-cooking.svg"
-        width="500"
-        height="500"
-        alt="A steaming bowl of noodles with two chopsticks"
-      />
+      <div class="bowl" set:html={bowlSvg} />
       <p class="cooking" aria-live="polite">cooking<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
     </main>
     <footer>{copyright}</footer>
   </body>
 </html>
 
+<script>
+  // Eyes: follow the mouse; when it is still for 2 s (or on touch screens), look around on their own.
+  const svg = document.querySelector<SVGSVGElement>('.bowl svg')
+  const eyes = (['l', 'r'] as const).map((side) => ({
+    white: svg?.querySelector<SVGGraphicsElement>(`.eye-${side}`),
+    pupil: svg?.querySelector<SVGGraphicsElement>(`.pupil-${side}`),
+  }))
+  const MAX = 6 // how far a pupil can move, in SVG units (stays inside the white of the eye)
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const look = (dx: number, dy: number, follow: boolean) => {
+    for (const { pupil } of eyes) {
+      if (!pupil) continue
+      pupil.classList.toggle('follow', follow)
+      pupil.style.transform = `translate(${dx}px, ${dy}px)`
+    }
+  }
+
+  const followMouse = (mx: number, my: number) => {
+    // aim both pupils from the point between the eyes, so they look at the same spot
+    const boxes = eyes.map((e) => e.white?.getBoundingClientRect()).filter(Boolean) as DOMRect[]
+    if (!boxes.length || !svg) return
+    const cx = boxes.reduce((s, b) => s + b.left + b.width / 2, 0) / boxes.length
+    const cy = boxes.reduce((s, b) => s + b.top + b.height / 2, 0) / boxes.length
+    const scale = svg.getBoundingClientRect().width / 500 // px per SVG unit
+    const dx = mx - cx
+    const dy = my - cy
+    const dist = Math.hypot(dx, dy) || 1
+    const reach = Math.min(MAX, dist / scale / 12)
+    look((dx / dist) * reach, (dy / dist) * reach, true)
+  }
+
+  let idle: number | undefined
+  const glances = [
+    [-MAX, 0], [MAX, 0], [0, -MAX * 0.8], [MAX * 0.7, MAX * 0.6], [-MAX * 0.7, -MAX * 0.5], [0, 0],
+  ]
+  const lookAround = () => {
+    const [x, y] = glances[Math.floor(Math.random() * glances.length)]
+    look(x, y, false)
+  }
+  const startIdle = () => {
+    if (reduced) return look(0, 0, false)
+    clearInterval(idle)
+    lookAround()
+    idle = window.setInterval(lookAround, 1600)
+  }
+
+  let still: number | undefined
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return
+    clearInterval(idle)
+    followMouse(e.clientX, e.clientY)
+    clearTimeout(still)
+    still = window.setTimeout(startIdle, 2000)
+  })
+  document.addEventListener('mouseleave', startIdle)
+  startIdle()
+</script>
+
 <style is:global>
   :root {
-    /* same orange as the illustration's background */
-    --bg: #fbc785;
-    --muted: #7a4a24;
-    --faint: #9a6a3e;
+    --bg: #fbf7f0;
+    --muted: #8a7f73;
+    --faint: #a69b8e;
   }
   html,
   body {
@@ -62,7 +116,17 @@ import { copyright } from '../copyright'
   }
   .bowl {
     width: min(82vw, 420px);
+  }
+  .bowl svg {
+    display: block;
+    width: 100%;
     height: auto;
+  }
+  .pupil {
+    transition: transform 0.6s ease-in-out;
+  }
+  .pupil.follow {
+    transition: transform 0.12s ease-out;
   }
   .cooking {
     margin: 0;
