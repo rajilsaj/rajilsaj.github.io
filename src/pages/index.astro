@@ -1,9 +1,14 @@
 ---
 // Temporary home page: a steaming bowl of noodles while the site is being cooked.
+// The image is public/noodles-cooking.svg (gray version of the illustration, with animated steam).
 // The previous home page is archived in src/pages/_index-archive.astro
 // (files starting with "_" are not published). To restore it:
 //   git mv src/pages/_index-archive.astro src/pages/index.astro
 import siteConfig from '../site.config'
+
+const startYear = 2026
+const thisYear = new Date().getFullYear()
+const years = thisYear > startYear ? `${startYear}–${thisYear}` : `${startYear}`
 ---
 
 <!doctype html>
@@ -18,80 +23,30 @@ import siteConfig from '../site.config'
   </head>
   <body>
     <main>
-      <svg class="bowl" viewBox="0 0 320 300" role="img" aria-labelledby="bowl-title">
-        <title id="bowl-title">A steaming bowl of noodles with two chopsticks</title>
-
-        <!-- steam -->
-        <g class="steam" fill="none" stroke-linecap="round" stroke-width="7">
-          <path class="s1" d="M120 118 C 104 98, 136 84, 120 62 C 106 44, 132 32, 122 14" />
-          <path class="s2" d="M160 112 C 144 90, 176 76, 160 52 C 146 34, 172 20, 162 2" />
-          <path class="s3" d="M200 118 C 184 98, 216 84, 200 62 C 186 44, 212 32, 202 14" />
-        </g>
-
-        <!-- chopsticks (behind the rim) -->
-        <g class="sticks">
-          <rect x="210" y="34" width="9" height="150" rx="4.5" transform="rotate(32 214 110)" class="stick" />
-          <rect x="226" y="40" width="9" height="150" rx="4.5" transform="rotate(42 230 116)" class="stick" />
-        </g>
-
-        <!-- broth + noodle mound (above the rim) -->
-        <path d="M34 160 C 60 128, 110 118, 160 118 C 210 118, 260 128, 286 160 Z" class="broth" />
-        <g class="noodles" fill="none" stroke-linecap="round" stroke-width="5">
-          <path d="M58 152 q 13 -12 26 0 t 26 0 t 26 0 t 26 0 t 26 0 t 26 0 t 26 0 t 26 0" />
-          <path d="M76 140 q 12 -11 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0" />
-          <path d="M104 129 q 11 -9 22 0 t 22 0 t 22 0 t 22 0 t 22 0" />
-        </g>
-        <!-- toppings: egg, scallions, a slice of fish cake -->
-        <ellipse cx="112" cy="134" rx="17" ry="11" class="egg-white" />
-        <ellipse cx="112" cy="134" rx="8" ry="6" class="egg-yolk" />
-        <circle cx="214" cy="136" r="10" class="cake" />
-        <path d="M208 136 q 6 -6 12 0 q -6 6 -12 0" class="cake-swirl" />
-        <circle cx="168" cy="126" r="5" class="green" />
-        <circle cx="182" cy="134" r="4.5" class="green" />
-        <circle cx="152" cy="138" r="4" class="green" />
-        <circle cx="244" cy="146" r="4" class="green" />
-        <circle cx="84" cy="148" r="4" class="green" />
-
-        <!-- bowl -->
-        <path d="M30 160 H290 C 288 222, 236 262, 160 262 C 84 262, 32 222, 30 160 Z" class="bowl-body" />
-        <path d="M44 186 H276" class="band" />
-        <g class="pattern">
-          <path d="M70 206 h14 v-10 h-10 v6" />
-          <path d="M110 214 h14 v-10 h-10 v6" />
-          <path d="M150 218 h14 v-10 h-10 v6" />
-          <path d="M190 214 h14 v-10 h-10 v6" />
-          <path d="M230 206 h14 v-10 h-10 v6" />
-        </g>
-        <ellipse cx="160" cy="160" rx="130" ry="10" class="rim" />
-        <rect x="118" y="258" width="84" height="14" rx="5" class="foot" />
-      </svg>
-
+      <img
+        class="bowl"
+        src="/noodles-cooking.svg"
+        width="500"
+        height="500"
+        alt="A steaming bowl of noodles with two chopsticks"
+      />
       <p class="cooking" aria-live="polite">cooking<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
     </main>
+    <footer>© {years} {siteConfig.author}</footer>
   </body>
 </html>
 
 <style is:global>
   :root {
-    --bg: #fbf7f0;
-    --ink: #2b2622;
-    --muted: #8a7f73;
-    --steam: #b9b2a8;
-    --bowl: #c8372d;
-    --bowl-dark: #9e2a22;
-    --pattern: #f4d9a6;
-    --rim: #f2ece2;
-    --broth: #e7b35a;
-    --noodle: #f6dc8a;
-    --stick: #7a4a2a;
+    --bg: #f7f7f7;
+    --muted: #7a7a7a;
+    --faint: #9a9a9a;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #16130f;
-      --ink: #f2ece2;
-      --muted: #a69b8e;
-      --steam: #6f675d;
-      --rim: #e9e1d4;
+      --bg: #161616;
+      --muted: #a8a8a8;
+      --faint: #777777;
     }
   }
   html,
@@ -99,112 +54,24 @@ import siteConfig from '../site.config'
     margin: 0;
     height: 100%;
     background: var(--bg);
-    color: var(--ink);
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-  main {
-    min-height: 100%;
+  body {
+    display: flex;
+    flex-direction: column;
     min-height: 100dvh;
+  }
+  main {
+    flex: 1;
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 0.5rem;
+    gap: 0.25rem;
     padding: 1rem;
-    box-sizing: border-box;
   }
   .bowl {
-    width: min(80vw, 380px);
+    width: min(82vw, 420px);
     height: auto;
-    overflow: visible;
-  }
-  .steam path {
-    stroke: var(--steam);
-    opacity: 0;
-    animation: rise 3.2s ease-in-out infinite;
-  }
-  .steam .s2 {
-    animation-delay: 1s;
-  }
-  .steam .s3 {
-    animation-delay: 2s;
-  }
-  @keyframes rise {
-    0% {
-      opacity: 0;
-      transform: translateY(14px) scaleY(0.8);
-    }
-    30% {
-      opacity: 0.85;
-    }
-    100% {
-      opacity: 0;
-      transform: translateY(-22px) scaleY(1.1);
-    }
-  }
-  .steam path {
-    transform-box: fill-box;
-    transform-origin: bottom center;
-  }
-  .stick {
-    fill: var(--stick);
-  }
-  .sticks {
-    transform-box: view-box;
-    transform-origin: 230px 180px;
-    animation: stir 2.4s ease-in-out infinite;
-  }
-  @keyframes stir {
-    0%,
-    100% {
-      transform: rotate(0deg);
-    }
-    50% {
-      transform: rotate(-6deg) translateY(-4px);
-    }
-  }
-  .broth {
-    fill: var(--broth);
-  }
-  .noodles path {
-    stroke: var(--noodle);
-  }
-  .cake {
-    fill: #fff4f2;
-  }
-  .cake-swirl {
-    fill: none;
-    stroke: #e8607a;
-    stroke-width: 2.5;
-  }
-  .egg-white {
-    fill: #fffaf0;
-  }
-  .egg-yolk {
-    fill: #f3a712;
-  }
-  .green {
-    fill: #4f9d4a;
-  }
-  .bowl-body {
-    fill: var(--bowl);
-  }
-  .band {
-    stroke: var(--pattern);
-    stroke-width: 4;
-  }
-  .pattern path {
-    fill: none;
-    stroke: var(--pattern);
-    stroke-width: 3;
-    stroke-linejoin: round;
-  }
-  .rim {
-    fill: none;
-    stroke: var(--rim);
-    stroke-width: 7;
-  }
-  .foot {
-    fill: var(--bowl-dark);
   }
   .cooking {
     margin: 0;
@@ -231,12 +98,13 @@ import siteConfig from '../site.config'
       opacity: 1;
     }
   }
+  footer {
+    text-align: center;
+    padding: 1rem;
+    font-size: 0.8rem;
+    color: var(--faint);
+  }
   @media (prefers-reduced-motion: reduce) {
-    .steam path {
-      animation: none;
-      opacity: 0.7;
-    }
-    .sticks,
     .dots span {
       animation: none;
       opacity: 1;
