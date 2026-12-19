@@ -1,14 +1,11 @@
 ---
 // Temporary home page: a steaming bowl of noodles while the site is being cooked.
-// The image is public/noodles-cooking.svg (gray version of the illustration, with animated steam).
+// The image is public/noodles-cooking.svg (the illustration in its original colours, with animated steam).
 // The previous home page is archived in src/pages/_index-archive.astro
 // (files starting with "_" are not published). To restore it:
 //   git mv src/pages/_index-archive.astro src/pages/index.astro
 import siteConfig from '../site.config'
-
-const startYear = 2026
-const thisYear = new Date().getFullYear()
-const years = thisYear > startYear ? `${startYear}–${thisYear}` : `${startYear}`
+import { copyright } from '../copyright'
 ---
 
 <!doctype html>
@@ -32,22 +29,16 @@ const years = thisYear > startYear ? `${startYear}–${thisYear}` : `${startYear
       />
       <p class="cooking" aria-live="polite">cooking<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
     </main>
-    <footer>© {years} {siteConfig.author}</footer>
+    <footer>{copyright}</footer>
   </body>
 </html>
 
 <style is:global>
   :root {
-    --bg: #f7f7f7;
-    --muted: #7a7a7a;
-    --faint: #9a9a9a;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #161616;
-      --muted: #a8a8a8;
-      --faint: #777777;
-    }
+    /* same orange as the illustration's background */
+    --bg: #fbc785;
+    --muted: #7a4a24;
+    --faint: #9a6a3e;
   }
   html,
   body {
@@ -101,7 +92,7 @@ const years = thisYear > startYear ? `${startYear}–${thisYear}` : `${startYear
   footer {
     text-align: center;
     padding: 1rem;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     color: var(--faint);
   }
   @media (prefers-reduced-motion: reduce) {

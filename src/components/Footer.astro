@@ -1,5 +1,5 @@
 ---
-import siteConfig from '~/site.config'
+import { copyright } from '~/copyright'
 
 // ✎ Mood quote — change this anytime, however you're feeling.
 const quote = '“Life is what you want to make it be — be a dreamer and make it happen.”'
@@ -7,5 +7,5 @@ const quote = '“Life is what you want to make it be — be a dreamer and make 
 
 <footer class="mt-16 pt-6 text-center text-sm text-foreground/55">
   <p class="mx-auto mb-3 max-w-md text-foreground/65 italic">{quote}</p>
-  <p>© {new Date().getFullYear()} {siteConfig.author}</p>
+  <p>{copyright}</p>
 </footer>
