@@ -1,8 +1,7 @@
 // Projects shown on rajil.me/projects, like apps in an app store.
 // Each project gets an icon from its `type`. Click an icon to open /projects/<slug>.
 //
-// ✎ These are DEMO projects — replace them with real ones.
-//    To add a project: copy one block below, change the slug (used in the URL),
+// To add a project: copy one block below, change the slug (used in the URL),
 //    pick a type from PROJECT_TYPES, and fill in the rest.
 
 export type ProjectType =
@@ -86,105 +85,13 @@ export const PROJECT_TYPES: Record<
 
 export const projects: Project[] = [
   {
-    slug: 'tiny-rag',
-    name: 'Tiny RAG',
+    slug: 'ia-lab', // page text lives in src/content/projects/ia-lab.md
+    name: 'IA Lab',
     type: 'ai',
-    tagline: 'Ask questions about your own notes',
-    description:
-      'A small retrieval-augmented generation demo: it indexes a folder of notes, finds the passages that match a question, and lets a language model answer with sources.',
-    features: ['Index Markdown and PDF notes', 'Answers with the passages it used', 'Runs on a laptop'],
-    stack: ['Python', 'FAISS', 'LLM API'],
-    status: 'Prototype',
-    year: 2026,
-    demo: true,
-  },
-  {
-    slug: 'noodle-timer',
-    name: 'Noodle Timer',
-    type: 'mobile',
-    tagline: 'Never overcook your ramen again',
-    description:
-      'A playful kitchen timer with presets for noodles, eggs and rice. A bowl fills with steam as the time runs out.',
-    features: ['One-tap presets', 'Works offline', 'Vibrates when it is ready'],
-    stack: ['React Native', 'Expo'],
-    status: 'In progress',
-    year: 2026,
-    demo: true,
-  },
-  {
-    slug: 'pixel-weather',
-    name: 'Pixel Weather',
-    type: 'web',
-    tagline: 'Pixel-art forecast for your city',
-    description:
-      'A tiny web widget that draws today’s forecast as pixel art and changes its colours with the weather.',
-    features: ['Animated pixel scenes', 'Light and dark themes', 'Embeddable widget'],
-    stack: ['TypeScript', 'Canvas'],
+    tagline: 'AI training lab for young people in Brazzaville',
+    description: 'A hands-on AI training program run with Fondation BantuHub.',
+    stack: ['AI', 'Training'],
     status: 'Live',
     year: 2026,
-    demo: true,
-  },
-  {
-    slug: 'run-stats',
-    name: 'Run Stats',
-    type: 'data',
-    tagline: 'Charts for every run',
-    description:
-      'Turns exported running sessions into clean charts: distance, pace and heart rate over time, with weekly totals.',
-    features: ['Import GPX and CSV', 'Pace and heart-rate charts', 'Weekly and monthly totals'],
-    stack: ['Python', 'Pandas', 'Plotly'],
-    status: 'Prototype',
-    year: 2026,
-    demo: true,
-  },
-  {
-    slug: 'auto-archiver',
-    name: 'Auto-Archiver',
-    type: 'automation',
-    tagline: 'Tidies and archives weekly exports',
-    description:
-      'A small scheduled job that renames, compresses and archives weekly exports so nobody has to do it by hand.',
-    features: ['Runs on a schedule', 'Keeps the last 12 weeks', 'Sends a short summary'],
-    stack: ['Bash', 'cron'],
-    status: 'Live',
-    year: 2026,
-    demo: true,
-  },
-  {
-    slug: 'vortex-lab',
-    name: 'Vortex Lab',
-    type: 'research',
-    tagline: 'Notes and experiments on dust devils',
-    description:
-      'A research notebook for detecting dust-devil vortices in time-series data, with the experiments and figures behind each result.',
-    features: ['Reproducible notebooks', 'Model comparisons', 'Figures ready for papers'],
-    stack: ['Python', 'PyTorch', 'Jupyter'],
-    status: 'In progress',
-    year: 2026,
-    demo: true,
-  },
-  {
-    slug: 'mancala',
-    name: 'Mancala',
-    type: 'game',
-    tagline: 'The classic seed game, in the browser',
-    description: 'A two-player mancala game with a simple computer opponent and smooth seed animations.',
-    features: ['Play against a friend or the computer', 'Touch friendly', 'No sign-up'],
-    stack: ['JavaScript', 'SVG'],
-    status: 'Prototype',
-    year: 2026,
-    demo: true,
-  },
-  {
-    slug: 'qr-maker',
-    name: 'QR Maker',
-    type: 'tool',
-    tagline: 'Branded QR codes in seconds',
-    description: 'Paste a link, pick colours and a logo, and download a QR code ready for posters and flyers.',
-    features: ['Custom colours and logo', 'PNG and SVG export', 'Works offline'],
-    stack: ['TypeScript'],
-    status: 'Live',
-    year: 2026,
-    demo: true,
   },
 ]

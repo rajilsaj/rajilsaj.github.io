@@ -2,6 +2,8 @@
 // One project, like an app's page in an app store. Data: src/data/projects.ts
 import PlainLayout from '~/layouts/PlainLayout.astro'
 import AppIcon from '~/components/AppIcon.astro'
+import ProjectArticle from '~/components/ProjectArticle.astro'
+import { getEntry } from 'astro:content'
 import { projects, PROJECT_TYPES, type Project } from '~/data/projects'
 
 export function getStaticPaths() {
@@ -12,9 +14,12 @@ const { project } = Astro.props as { project: Project }
 const type = PROJECT_TYPES[project.type]
 const primary = project.links?.[0]
 const others = project.links?.slice(1) ?? []
+// A Markdown page in src/content/projects/<slug>.md turns this into a long-form article page
+const article = await getEntry('projectPages', project.slug)
 ---
 
-<PlainLayout title={`${project.name} · Projects · Rajil Vembe`} description={project.tagline}>
+<PlainLayout title={`${project.name} · Projects · Rajil Vembe`} description={article?.data.dek ?? project.tagline}>
+  {article ? <ProjectArticle entry={article} slug={project.slug} /> : (
   <main class="wrap">
     <nav class="top"><a href="/projects">← Projects</a></nav>
 
@@ -88,6 +93,7 @@ const others = project.links?.slice(1) ?? []
       }
     </section>
   </main>
+  )}
 </PlainLayout>
 
 <style>

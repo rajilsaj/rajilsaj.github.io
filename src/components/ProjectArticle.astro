@@ -1,0 +1,513 @@
+---
+// Long-form project page (header, tree of sections, reading progress, share row, body).
+// Text comes from src/content/projects/<slug>.md.
+// Live editing: open the page with ?edit at the end of the address (e.g. /projects/ia-lab?edit).
+import { render, type CollectionEntry } from 'astro:content'
+import siteConfig from '~/site.config'
+
+interface Props {
+  entry: CollectionEntry<'projectPages'>
+  slug: string
+}
+const { entry, slug } = Astro.props
+const { Content, headings } = await render(entry)
+const sections = headings.filter((h) => h.depth === 2)
+const words = (entry.body ?? '').split(/\s+/).filter(Boolean).length
+const minutes = Math.max(1, Math.round(words / 200))
+const published = entry.data.published.toLocaleDateString('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+const pageUrl = new URL(`/projects/${slug}`, siteConfig.site).href
+const share = encodeURIComponent(pageUrl)
+const shareText = encodeURIComponent(entry.data.title)
+---
+
+<main class="article-wrap" data-slug={slug}>
+  <nav class="top"><a href="/projects">← Projects</a></nav>
+
+  <header class="article-head">
+    <p class="kicker">{entry.data.category}</p>
+    <h1 data-field="title">{entry.data.title}</h1>
+    <p class="dek" data-field="dek">{entry.data.dek}</p>
+    <dl class="meta">
+      <div><dt>Author</dt><dd>{entry.data.author}</dd></div>
+      <div><dt>Category</dt><dd>{entry.data.category}</dd></div>
+      <div><dt>Published</dt><dd>{published}</dd></div>
+      <div><dt>Reading time</dt><dd>{minutes} minutes</dd></div>
+    </dl>
+  </header>
+
+  <aside class="tree" aria-label="Sections">
+    <p class="label">Tree</p>
+    <ol>
+      {
+        sections.map((h) => (
+          <li>
+            <span aria-hidden="true">└</span>
+            <a href={`#${h.slug}`}>{h.text}</a>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="progress" aria-hidden="true"><span id="bar">░░░░░░░░░░░░░░░░░░░░░░░░</span><span id="pct">00%</span></p>
+    <p class="label">{minutes} minutes read</p>
+    <p class="share">
+      <span class="label">Share</span>
+      <a href={`https://x.com/intent/post?url=${share}&text=${shareText}`} target="_blank" rel="noopener">X.com</a>
+      <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${share}`} target="_blank" rel="noopener">LinkedIn</a>
+      <a href={`mailto:?subject=${shareText}&body=${share}`}>Email</a>
+      <button type="button" id="copy-url" data-url={pageUrl}>Copy URL</button>
+    </p>
+  </aside>
+
+  <article class="article-body" id="article-body">
+    <Content />
+  </article>
+
+  <section class="more">
+    <p>More projects are on the way.</p>
+    <a href="/projects">← All projects</a>
+  </section>
+</main>
+
+<!-- Editor UI (only shown with ?edit in the address) -->
+<div class="bubble" id="bubble" hidden>
+  <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
+  <button type="button" data-cmd="italic" title="Italic"><i>i</i></button>
+  <button type="button" data-cmd="h2" title="Section title">H2</button>
+  <button type="button" data-cmd="h3" title="Subsection title">H3</button>
+  <button type="button" data-cmd="ul" title="Bullet list">•</button>
+  <button type="button" data-cmd="ol" title="Numbered list">1.</button>
+  <button type="button" data-cmd="link" title="Link">↗</button>
+  <button type="button" data-cmd="p" title="Normal text">¶</button>
+</div>
+<div class="editbar" id="editbar" hidden>
+  <span id="edit-status">Editing — click any text to change it.</span>
+  <button type="button" id="edit-cancel">Discard</button>
+  <button type="button" id="edit-save" class="primary">Save &amp; publish</button>
+</div>
+
+<script>
+  import TurndownService from 'turndown'
+  // @ts-expect-error no types for this plugin
+  import { gfm } from 'turndown-plugin-gfm'
+
+  // ---------- reading progress + copy URL ----------
+  const body = document.getElementById('article-body') as HTMLElement
+  const bar = document.getElementById('bar')
+  const pct = document.getElementById('pct')
+  const updateProgress = () => {
+    const r = body.getBoundingClientRect()
+    const total = r.height - window.innerHeight * 0.5
+    const p = Math.min(1, Math.max(0, (window.innerHeight * 0.5 - r.top) / Math.max(total, 1)))
+    const n = 24
+    const filled = Math.round(p * n)
+    if (bar) bar.textContent = '▓'.repeat(filled) + '░'.repeat(n - filled)
+    if (pct) pct.textContent = String(Math.round(p * 100)).padStart(2, '0') + '%'
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true })
+  updateProgress()
+
+  const copyBtn = document.getElementById('copy-url') as HTMLButtonElement | null
+  copyBtn?.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(copyBtn.dataset.url ?? location.href)
+    copyBtn.textContent = 'Copied ✓'
+    setTimeout(() => (copyBtn.textContent = 'Copy URL'), 1500)
+  })
+
+  // ---------- live editor (?edit) ----------
+  const REPO = 'rajilsaj/rajilsaj.github.io'
+  const BRANCH = 'main'
+  const main = document.querySelector<HTMLElement>('.article-wrap')!
+  const slug = main.dataset.slug
+  const FILE = `src/content/projects/${slug}.md`
+
+  if (new URLSearchParams(location.search).has('edit')) startEditing()
+
+  function startEditing() {
+    document.body.classList.add('editing')
+    const fields = [
+      ...document.querySelectorAll<HTMLElement>('[data-field]'),
+      body,
+    ]
+    fields.forEach((el) => (el.contentEditable = 'true'))
+    // heading links would make headings hard to edit: unwrap them
+    body.querySelectorAll('h2 > a, h3 > a, h4 > a').forEach((a) => a.replaceWith(...a.childNodes))
+
+    const bubble = document.getElementById('bubble')!
+    const editbar = document.getElementById('editbar')!
+    const status = document.getElementById('edit-status')!
+    bubble.hidden = false
+    editbar.hidden = false
+
+    // floating toolbar next to selected text, like Medium
+    document.addEventListener('selectionchange', () => {
+      const sel = document.getSelection()
+      if (!sel || sel.isCollapsed || !body.contains(sel.anchorNode)) return bubble.classList.remove('show')
+      const r = sel.getRangeAt(0).getBoundingClientRect()
+      bubble.style.top = `${window.scrollY + r.top - 46}px`
+      bubble.style.left = `${window.scrollX + r.left + r.width / 2}px`
+      bubble.classList.add('show')
+    })
+    bubble.addEventListener('mousedown', (e) => e.preventDefault())
+    bubble.addEventListener('click', (e) => {
+      const cmd = (e.target as HTMLElement).closest('button')?.dataset.cmd
+      if (!cmd) return
+      const run = (c: string, v?: string) => document.execCommand(c, false, v)
+      if (cmd === 'bold' || cmd === 'italic') run(cmd)
+      else if (cmd === 'h2' || cmd === 'h3') run('formatBlock', cmd.toUpperCase())
+      else if (cmd === 'p') run('formatBlock', 'P')
+      else if (cmd === 'ul') run('insertUnorderedList')
+      else if (cmd === 'ol') run('insertOrderedList')
+      else if (cmd === 'link') {
+        const url = prompt('Link address (https://…)')
+        if (url) run('createLink', url)
+      }
+      status.textContent = 'Unsaved changes'
+    })
+    fields.forEach((el) => el.addEventListener('input', () => (status.textContent = 'Unsaved changes')))
+    window.addEventListener('beforeunload', (e) => {
+      if (status.textContent === 'Unsaved changes') e.preventDefault()
+    })
+
+    document.getElementById('edit-cancel')!.addEventListener('click', () => {
+      status.textContent = ''
+      location.href = location.pathname + '?edit'
+    })
+    document.getElementById('edit-save')!.addEventListener('click', () => save(status))
+  }
+
+  function toMarkdown(el: HTMLElement) {
+    const clone = el.cloneNode(true) as HTMLElement
+    clone.querySelectorAll('h2 > a, h3 > a, h4 > a').forEach((a) => a.replaceWith(...a.childNodes))
+    const td = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', emDelimiter: '_' })
+    td.use(gfm)
+    // tidy list markers: "-   item" -> "- item"
+    const md = td.turndown(clone.innerHTML).replace(/^(\s*)(-|\d+\.) +/gm, '$1$2 ')
+    return md.trim() + '\n'
+  }
+
+  function b64encode(text: string) {
+    const bytes = new TextEncoder().encode(text)
+    let bin = ''
+    bytes.forEach((b) => (bin += String.fromCharCode(b)))
+    return btoa(bin)
+  }
+  function b64decode(b64: string) {
+    const bin = atob(b64.replace(/\n/g, ''))
+    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))
+  }
+  const yamlString = (s: string) => JSON.stringify(s.replace(/\s+/g, ' ').trim())
+
+  async function save(status: HTMLElement) {
+    let token = localStorage.getItem('gh_edit_token')
+    if (!token) {
+      token = prompt('GitHub token (fine-grained, Contents: read & write on rajilsaj.github.io). It stays in this browser.')
+      if (!token) return
+      localStorage.setItem('gh_edit_token', token.trim())
+    }
+    const headers = {
+      Authorization: `Bearer ${token.trim()}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    }
+    const api = `https://api.github.com/repos/${REPO}/contents/${FILE}`
+    try {
+      status.textContent = 'Saving…'
+      const cur = await fetch(`${api}?ref=${BRANCH}`, { headers })
+      if (cur.status === 401 || cur.status === 403) {
+        localStorage.removeItem('gh_edit_token')
+        throw new Error('token refused — click Save again to enter a new one')
+      }
+      if (!cur.ok) throw new Error(`could not read the page file (${cur.status})`)
+      const { sha, content } = await cur.json()
+      const source = b64decode(content)
+      const fm = source.match(/^---\n([\s\S]*?)\n---\n/)
+      let front = fm ? fm[1] : ''
+      const title = document.querySelector<HTMLElement>('[data-field="title"]')!.innerText
+      const dek = document.querySelector<HTMLElement>('[data-field="dek"]')!.innerText
+      front = front.replace(/^title:.*$/m, `title: ${yamlString(title)}`).replace(/^dek:.*$/m, `dek: ${yamlString(dek)}`)
+      const next = `---\n${front}\n---\n\n${toMarkdown(body)}`
+      const put = await fetch(api, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({
+          message: `${title}: edit from the page`,
+          content: b64encode(next),
+          sha,
+          branch: BRANCH,
+        }),
+      })
+      if (!put.ok) throw new Error(`GitHub refused the save (${put.status})`)
+      status.textContent = 'Saved ✓ — live on the site in about a minute.'
+    } catch (err) {
+      status.textContent = `Not saved: ${(err as Error).message}`
+    }
+  }
+</script>
+
+<style>
+  .article-wrap {
+    width: min(100%, 760px);
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2rem;
+  }
+  .top a,
+  .more a {
+    font-size: 0.875rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .top a:hover,
+  .more a:hover {
+    color: var(--ink);
+  }
+  .article-head {
+    margin: 2.5rem 0 1.5rem;
+  }
+  .kicker,
+  .label,
+  .meta dt {
+    margin: 0;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--faint);
+  }
+  .article-head h1 {
+    margin: 0.4rem 0 0.6rem;
+    font-size: clamp(2rem, 6vw, 2.8rem);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .dek {
+    margin: 0 0 1.5rem;
+    font-size: 1.05rem;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 1rem 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .meta dd {
+    margin: 0.2rem 0 0;
+    font-size: 0.9rem;
+  }
+  .tree {
+    margin: 0 0 2.5rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+  }
+  .tree ol {
+    list-style: none;
+    margin: 0.5rem 0 0.9rem;
+    padding: 0;
+  }
+  .tree li {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.15rem 0;
+    font-size: 0.9rem;
+  }
+  .tree li span {
+    color: var(--faint);
+  }
+  .tree a {
+    text-decoration: none;
+  }
+  .tree a:hover {
+    text-decoration: underline;
+  }
+  .progress {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0 0 0.25rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.9rem;
+    margin: 0.9rem 0 0;
+    font-size: 0.8rem;
+  }
+  .share a,
+  .share button {
+    color: var(--muted);
+    text-decoration: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .share a:hover,
+  .share button:hover {
+    color: var(--ink);
+  }
+  .article-body {
+    font-size: 0.98rem;
+    line-height: 1.75;
+  }
+  .article-body :global(h2) {
+    margin: 3rem 0 0.75rem;
+    font-size: 1.05rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    scroll-margin-top: 1.5rem;
+  }
+  .article-body :global(h3) {
+    margin: 2rem 0 0.5rem;
+    font-size: 1rem;
+    scroll-margin-top: 1.5rem;
+  }
+  .article-body :global(h2 a),
+  .article-body :global(h3 a) {
+    text-decoration: none;
+  }
+  .article-body :global(h2 svg),
+  .article-body :global(h3 svg) {
+    display: none;
+  }
+  .article-body :global(p) {
+    margin: 0 0 1rem;
+  }
+  .article-body :global(ul),
+  .article-body :global(ol) {
+    padding-left: 1.3rem;
+    margin: 0 0 1rem;
+  }
+  .article-body :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.5rem 0 1.5rem;
+    font-size: 0.88rem;
+  }
+  .article-body :global(th),
+  .article-body :global(td) {
+    text-align: left;
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .article-body :global(th) {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+    font-weight: 600;
+  }
+  .article-body :global(a) {
+    text-underline-offset: 3px;
+  }
+  .more {
+    margin-top: 3.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .more p {
+    margin: 0 0 0.4rem;
+  }
+
+  /* ---------- editor ---------- */
+  :global(body.editing) [contenteditable] {
+    outline: none;
+    border-radius: 6px;
+    transition: box-shadow 0.15s;
+  }
+  :global(body.editing) [contenteditable]:hover {
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  :global(body.editing) [contenteditable]:focus {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 25%, transparent);
+  }
+  .bubble {
+    position: absolute;
+    z-index: 20;
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 8px;
+    background: var(--ink);
+    transform: translateX(-50%) scale(0.9);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.12s,
+      transform 0.12s;
+  }
+  .bubble:global(.show) {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+    pointer-events: auto;
+  }
+  .bubble button {
+    min-width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--bg);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .bubble button:hover {
+    background: color-mix(in srgb, var(--bg) 18%, transparent);
+  }
+  .editbar {
+    position: fixed;
+    z-index: 30;
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    max-width: calc(100% - 2rem);
+    padding: 0.5rem 0.6rem 0.5rem 1rem;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.25);
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .editbar[hidden],
+  .bubble[hidden] {
+    display: none;
+  }
+  .editbar button {
+    font: inherit;
+    font-size: 0.8rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .editbar button.primary {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+</style>

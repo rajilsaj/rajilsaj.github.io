@@ -50,7 +50,21 @@ const addendumCollection = defineCollection({
     }),
 })
 
+// Long-form project pages (rajil.me/projects/<slug>), one Markdown file per project.
+// The file name must match the project's slug in src/data/projects.ts.
+const projectPagesCollection = defineCollection({
+  loader: glob({ pattern: ['*.md', '*.mdx'], base: './src/content/projects' }),
+  schema: z.object({
+    title: z.string(),
+    dek: z.string(), // subtitle under the title
+    category: z.string(),
+    author: z.string().default('Rajil Vembe'),
+    published: z.coerce.date(),
+  }),
+})
+
 export const collections = {
+  projectPages: projectPagesCollection,
   posts: postsCollection,
   home: homeCollection,
   addendum: addendumCollection,
