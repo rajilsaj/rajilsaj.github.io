@@ -18,7 +18,7 @@ const others = project.links?.slice(1) ?? []
 const article = await getEntry('projectPages', project.slug)
 ---
 
-<PlainLayout title={`${project.name} · Projects · Rajil Vembe`} description={article?.data.dek ?? project.tagline}>
+<PlainLayout title={`${project.name} · Projects · Rajil Vembe`} description={article?.data.dek ?? project.tagline} dark={!!article}>
   {article ? <ProjectArticle entry={article} slug={project.slug} /> : (
   <main class="wrap">
     <nav class="top"><a href="/projects">← Projects</a></nav>

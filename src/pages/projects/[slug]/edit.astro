@@ -1,0 +1,20 @@
+---
+// /projects/<slug>/edit → opens the same page in edit mode (/projects/<slug>?edit)
+import { projects } from '~/data/projects'
+export function getStaticPaths() {
+  return projects.map((p) => ({ params: { slug: p.slug } }))
+}
+const target = `/projects/${Astro.params.slug}?edit`
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+    <title>Opening the editor…</title>
+    <script is:inline define:vars={{ target }}>location.replace(target)</script>
+  </head>
+  <body><a href={target}>Open the editor</a></body>
+</html>
