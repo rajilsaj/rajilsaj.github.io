@@ -28,9 +28,20 @@ export function pageId(link) {
 
 const yaml = (s) => JSON.stringify(String(s).replace(/\s+/g, ' ').trim())
 
-/** Shift Notion headings down one level: the page title is the only top heading. */
+/**
+ * Make the page's biggest headings the sections (##), whatever Notion level was used
+ * (Heading 1, 2 or 3), and keep the smaller ones one level below. Ignores code blocks.
+ */
 export function shiftHeadings(md) {
-  return md.replace(/^(#{1,5}) /gm, (_, h) => `${h}# `)
+  const parts = md.split(/(^```[\s\S]*?^```)/m)
+  const levels = parts
+    .filter((_, i) => i % 2 === 0)
+    .flatMap((t) => [...t.matchAll(/^(#{1,6}) \S/gm)].map((m) => m[1].length))
+  if (!levels.length) return md
+  const shift = 2 - Math.min(...levels)
+  return parts
+    .map((t, i) => (i % 2 ? t : t.replace(/^(#{1,6}) (?=\S)/gm, (_, h) => '#'.repeat(Math.min(6, h.length + shift)) + ' ')))
+    .join('')
 }
 
 async function saveImage(url) {
@@ -99,7 +110,8 @@ async function main() {
         front = front.replace(/^notion:.*\n?/m, '') + `\nnotion: ${yaml(id)}`
         await fs.mkdir(path.dirname(file), { recursive: true })
         await fs.writeFile(file, `---\n${front}\n---\n\n${body}\n`)
-        console.log(`[notion] ${slug} (${lang}) ← Notion page ${id}`)
+        const secs = [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim())
+        console.log(`[notion] ${slug} (${lang}) ← Notion page ${id} — title: ${title || '(none)'} — ${body.split(/\s+/).length} words — sections (${secs.length}): ${secs.join(' | ') || 'none (add headings in Notion)'}`)
       } catch (err) {
         console.warn(`[notion] ${slug} (${lang}): could not read Notion page ${id} — keeping the Markdown file. ${err.message}`)
       }
