@@ -115,7 +115,8 @@ import bowlSvg from '../assets/noodles-cooking.svg?raw'
     padding: 1rem;
   }
   .bowl {
-    width: min(82vw, 420px);
+    /* fits phones, tablets, desktops and short landscape screens */
+    width: min(82vw, 420px, 62dvh);
   }
   .bowl svg {
     display: block;

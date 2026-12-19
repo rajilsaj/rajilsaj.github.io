@@ -476,12 +476,13 @@ const shareText = encodeURIComponent(entry.data.title)
     position: fixed;
     z-index: 30;
     left: 50%;
-    bottom: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
     transform: translateX(-50%);
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    max-width: calc(100% - 2rem);
+    width: max-content;
+    max-width: calc(100% - 1rem);
     padding: 0.5rem 0.6rem 0.5rem 1rem;
     border-radius: 999px;
     background: var(--card);
@@ -489,6 +490,26 @@ const shareText = encodeURIComponent(entry.data.title)
     box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.25);
     font-size: 0.8rem;
     color: var(--muted);
+  }
+  #edit-status {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (max-width: 520px) {
+    .editbar {
+      gap: 0.4rem;
+      padding: 0.4rem 0.4rem 0.4rem 0.8rem;
+      font-size: 0.72rem;
+    }
+    .editbar button {
+      padding: 0.4rem 0.7rem;
+      font-size: 0.75rem;
+    }
+    .article-body {
+      padding-bottom: 4rem; /* room above the edit bar */
+    }
   }
   .editbar[hidden],
   .bubble[hidden] {
