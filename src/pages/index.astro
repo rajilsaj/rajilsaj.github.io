@@ -1,239 +1,245 @@
 ---
-import Layout from '~/layouts/Layout.astro'
-import { getSortedPosts, dateString } from '~/utils'
-import { getCollection, render } from 'astro:content'
-import { Image } from 'astro:assets'
-import PostPreview from '~/components/PostPreview.astro'
-import profile0 from '~/content/profile-0.jpg'
-import profile1 from '~/content/profile-1.jpg'
-import profile2 from '~/content/profile-2.jpg'
-import profile3 from '~/content/profile-3.jpg'
-import { runTotals, toSec, fmtPace, fmtDuration, fmtDate } from '~/data/runs'
-
-const home = await getCollection('home')
-let HomeContent
-if (home.length > 0) {
-  const { Content } = await render(home[0])
-  HomeContent = Content
-}
-
-const avatars = [
-  { src: profile0, alt: 'Rajil at his graduation' },
-  { src: profile1, alt: 'Rajil at NASA JPL' },
-  { src: profile2, alt: 'Rajil in a Superheroes of Science beanie' },
-  { src: profile3, alt: 'Rajil in a tan jacket' },
-]
-
-const sortedPosts = await getSortedPosts()
-const recentPosts = sortedPosts.reverse().slice(0, 5)
-// The blog leads the homepage: the newest post is featured, any older ones are listed under it
-const [featured, ...olderPosts] = recentPosts
-
-// Latest run, straight from src/data/runs.ts — updates whenever a run is added
-const running = runTotals()
-const latest = running.latest
+// Temporary home page: a steaming bowl of noodles while the site is being cooked.
+// The previous home page is archived in src/pages/_index-archive.astro
+// (files starting with "_" are not published). To restore it:
+//   git mv src/pages/_index-archive.astro src/pages/index.astro
+import siteConfig from '../site.config'
 ---
 
-<Layout>
-  {
-    featured && (
-      <section class="mb-12" aria-label="Blog">
-        <div class="mb-3 flex items-baseline justify-between gap-4">
-          <h2 class="text-sm font-semibold tracking-widest text-foreground/55 uppercase">Blog</h2>
-          <a href="/posts" class="text-sm text-foreground/55 no-underline hover:text-foreground hover:underline">all posts →</a>
-        </div>
-        <a
-          href={`/posts/${featured.id}`}
-          class="featured-post group block rounded-lg border border-separator/60 p-5 no-underline transition-colors hover:border-foreground/40 sm:p-6"
-        >
-          <time datetime={featured.data.published.toISOString()} class="text-sm text-foreground/45">
-            {dateString(featured.data.published)}
-          </time>
-          <h3 class="mt-1 text-2xl leading-tight font-bold text-balance sm:text-3xl">{featured.data.title}</h3>
-          {featured.data.description && <p class="mt-2 text-foreground/70">{featured.data.description}</p>}
-          <p class="mt-4 text-sm font-semibold group-hover:underline">Read the post →</p>
-        </a>
-        {olderPosts.length > 0 && (
-          <div class="mt-4 flex flex-col">
-            {olderPosts.map((post) => (
-              <PostPreview post={post} />
-            ))}
-          </div>
-        )}
-      </section>
-    )
-  }
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{siteConfig.title} · cooking…</title>
+    <meta name="description" content={siteConfig.description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={siteConfig.site} />
+  </head>
+  <body>
+    <main>
+      <svg class="bowl" viewBox="0 0 320 300" role="img" aria-labelledby="bowl-title">
+        <title id="bowl-title">A steaming bowl of noodles with two chopsticks</title>
 
-  <div class="flex flex-col items-center justify-center gap-8">
-    <div class="avatar-wrap relative shrink-0">
-      <div
-        class="avatar-cycle relative size-48 overflow-hidden rounded-full ring-1 ring-foreground/15 sm:size-56"
-      >
-        {
-          avatars.map((a) => (
-            <Image
-              src={a.src}
-              alt={a.alt}
-              widths={[256, 512]}
-              height={256}
-              width={256}
-              class="absolute inset-0 size-full object-cover"
-            />
-          ))
-        }
-      </div>
-      <div class="avatar-ring" aria-hidden="true"></div>
-    </div>
-    <div class="prose max-w-prose text-center">
-      {HomeContent && <HomeContent />}
-      {
-        latest && (
-          <p>
-            Last run: <strong>{latest.distanceMi != null ? `${latest.distanceMi.toFixed(2)} mi in ` : ''}{latest.workoutTime}</strong> (
-            <a href="/run" class="no-underline hover:underline">{fmtDate(latest.date, { month: 'short', day: 'numeric' })}</a>, day {latest.day}).
-          </p>
-        )
-      }
-    </div>
-  </div>
+        <!-- steam -->
+        <g class="steam" fill="none" stroke-linecap="round" stroke-width="7">
+          <path class="s1" d="M120 118 C 104 98, 136 84, 120 62 C 106 44, 132 32, 122 14" />
+          <path class="s2" d="M160 112 C 144 90, 176 76, 160 52 C 146 34, 172 20, 162 2" />
+          <path class="s3" d="M200 118 C 184 98, 216 84, 200 62 C 186 44, 212 32, 202 14" />
+        </g>
 
-  {
-    latest && (
-      <section class="mt-12">
-        <div class="mb-4 flex items-baseline justify-between gap-4">
-          <h2 class="text-lg font-semibold">Running</h2>
-          <a href="/run" class="text-sm text-foreground/55 no-underline hover:text-foreground hover:underline">
-            Day {latest.day} · {fmtDate(latest.date, { weekday: 'short', month: 'short', day: 'numeric' })}
-          </a>
-        </div>
-        <div class="grid grid-cols-2 gap-x-4 gap-y-4 rounded-lg border border-separator/60 p-4 sm:grid-cols-5">
-          <div>
-            <div class="text-xs text-foreground/45">Distance</div>
-            <div class="text-xl font-semibold text-blue">{latest.distanceMi != null ? latest.distanceMi.toFixed(2) : '–'}<span class="ml-0.5 text-xs">mi</span></div>
-          </div>
-          <div>
-            <div class="text-xs text-foreground/45">Time</div>
-            <div class="text-xl font-semibold text-yellow">{latest.workoutTime}</div>
-          </div>
-          <div>
-            <div class="text-xs text-foreground/45">Pace</div>
-            <div class="text-xl font-semibold text-cyan">{latest.avgPace ? fmtPace(toSec(latest.avgPace)) : '–'}<span class="ml-0.5 text-xs">/mi</span></div>
-          </div>
-          <div>
-            <div class="text-xs text-foreground/45">Heart rate</div>
-            <div class="text-xl font-semibold text-red">{latest.avgHrBpm ?? '–'}<span class="ml-0.5 text-xs">bpm</span></div>
-          </div>
-          <div>
-            <div class="text-xs text-foreground/45">Elevation</div>
-            <div class="text-xl font-semibold text-green">{latest.elevationFt ?? '–'}<span class="ml-0.5 text-xs">ft</span></div>
-          </div>
-        </div>
-        <p class="mt-3 text-sm text-foreground/55">
-          {running.count} {running.count === 1 ? 'run' : 'runs'} · {running.totalMi.toFixed(2)} mi · {fmtDuration(running.totalSec)} total
-          {latest.location && <> · {latest.location}</>}
-        </p>
-        <p class="mt-2 text-sm">
-          <a href="/run" class="no-underline hover:underline">→ day-by-day log</a>
-        </p>
-      </section>
-    )
-  }
+        <!-- chopsticks (behind the rim) -->
+        <g class="sticks">
+          <rect x="210" y="34" width="9" height="150" rx="4.5" transform="rotate(32 214 110)" class="stick" />
+          <rect x="226" y="40" width="9" height="150" rx="4.5" transform="rotate(42 230 116)" class="stick" />
+        </g>
 
-</Layout>
+        <!-- broth + noodle mound (above the rim) -->
+        <path d="M34 160 C 60 128, 110 118, 160 118 C 210 118, 260 128, 286 160 Z" class="broth" />
+        <g class="noodles" fill="none" stroke-linecap="round" stroke-width="5">
+          <path d="M58 152 q 13 -12 26 0 t 26 0 t 26 0 t 26 0 t 26 0 t 26 0 t 26 0 t 26 0" />
+          <path d="M76 140 q 12 -11 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0" />
+          <path d="M104 129 q 11 -9 22 0 t 22 0 t 22 0 t 22 0 t 22 0" />
+        </g>
+        <!-- toppings: egg, scallions, a slice of fish cake -->
+        <ellipse cx="112" cy="134" rx="17" ry="11" class="egg-white" />
+        <ellipse cx="112" cy="134" rx="8" ry="6" class="egg-yolk" />
+        <circle cx="214" cy="136" r="10" class="cake" />
+        <path d="M208 136 q 6 -6 12 0 q -6 6 -12 0" class="cake-swirl" />
+        <circle cx="168" cy="126" r="5" class="green" />
+        <circle cx="182" cy="134" r="4.5" class="green" />
+        <circle cx="152" cy="138" r="4" class="green" />
+        <circle cx="244" cy="146" r="4" class="green" />
+        <circle cx="84" cy="148" r="4" class="green" />
+
+        <!-- bowl -->
+        <path d="M30 160 H290 C 288 222, 236 262, 160 262 C 84 262, 32 222, 30 160 Z" class="bowl-body" />
+        <path d="M44 186 H276" class="band" />
+        <g class="pattern">
+          <path d="M70 206 h14 v-10 h-10 v6" />
+          <path d="M110 214 h14 v-10 h-10 v6" />
+          <path d="M150 218 h14 v-10 h-10 v6" />
+          <path d="M190 214 h14 v-10 h-10 v6" />
+          <path d="M230 206 h14 v-10 h-10 v6" />
+        </g>
+        <ellipse cx="160" cy="160" rx="130" ry="10" class="rim" />
+        <rect x="118" y="258" width="84" height="14" rx="5" class="foot" />
+      </svg>
+
+      <p class="cooking" aria-live="polite">cooking<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
+    </main>
+  </body>
+</html>
 
 <style is:global>
-  a.heading-anchor {
-    display: none !important;
+  :root {
+    --bg: #fbf7f0;
+    --ink: #2b2622;
+    --muted: #8a7f73;
+    --steam: #b9b2a8;
+    --bowl: #c8372d;
+    --bowl-dark: #9e2a22;
+    --pattern: #f4d9a6;
+    --rim: #f2ece2;
+    --broth: #e7b35a;
+    --noodle: #f6dc8a;
+    --stick: #7a4a2a;
   }
-</style>
-
-<style>
-  /* "Charging" loading ring that fills around the circle on hover */
-  @property --ring-progress {
-    syntax: '<percentage>';
-    inherits: false;
-    initial-value: 0%;
-  }
-  .avatar-ring {
-    position: absolute;
-    inset: -6px;
-    border-radius: 9999px;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-    background: conic-gradient(
-      from -90deg,
-      var(--theme-foreground) var(--ring-progress, 0%),
-      color-mix(in oklab, var(--theme-foreground) 10%, transparent) 0
-    );
-    -webkit-mask: radial-gradient(
-      farthest-side,
-      transparent calc(100% - 3px),
-      #000 calc(100% - 3px)
-    );
-    mask: radial-gradient(
-      farthest-side,
-      transparent calc(100% - 3px),
-      #000 calc(100% - 3px)
-    );
-  }
-  .avatar-wrap:hover .avatar-ring {
-    opacity: 1;
-    animation: ring-charge 4s linear infinite;
-  }
-  @keyframes ring-charge {
-    from {
-      --ring-progress: 0%;
-    }
-    to {
-      --ring-progress: 100%;
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16130f;
+      --ink: #f2ece2;
+      --muted: #a69b8e;
+      --steam: #6f675d;
+      --rim: #e9e1d4;
     }
   }
-
-  /* Hover to cross-fade through the photos */
-  .avatar-cycle img {
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  main {
+    min-height: 100%;
+    min-height: 100dvh;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    box-sizing: border-box;
+  }
+  .bowl {
+    width: min(80vw, 380px);
+    height: auto;
+    overflow: visible;
+  }
+  .steam path {
+    stroke: var(--steam);
     opacity: 0;
-    transition: opacity 0.6s ease;
+    animation: rise 3.2s ease-in-out infinite;
   }
-  .avatar-cycle img:nth-child(1) {
-    opacity: 1;
+  .steam .s2 {
+    animation-delay: 1s;
   }
-  .avatar-cycle:hover img {
-    animation: avatar-cycle 4s infinite;
+  .steam .s3 {
+    animation-delay: 2s;
   }
-  .avatar-cycle:hover img:nth-child(1) {
-    animation-delay: -0.5s;
-  }
-  .avatar-cycle:hover img:nth-child(2) {
-    animation-delay: 0.5s;
-  }
-  .avatar-cycle:hover img:nth-child(3) {
-    animation-delay: 1.5s;
-  }
-  .avatar-cycle:hover img:nth-child(4) {
-    animation-delay: 2.5s;
-  }
-  @keyframes avatar-cycle {
+  @keyframes rise {
     0% {
       opacity: 0;
+      transform: translateY(14px) scaleY(0.8);
     }
-    8% {
-      opacity: 1;
-    }
-    25% {
-      opacity: 1;
-    }
-    33% {
-      opacity: 0;
+    30% {
+      opacity: 0.85;
     }
     100% {
       opacity: 0;
+      transform: translateY(-22px) scaleY(1.1);
+    }
+  }
+  .steam path {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+  }
+  .stick {
+    fill: var(--stick);
+  }
+  .sticks {
+    transform-box: view-box;
+    transform-origin: 230px 180px;
+    animation: stir 2.4s ease-in-out infinite;
+  }
+  @keyframes stir {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(-6deg) translateY(-4px);
+    }
+  }
+  .broth {
+    fill: var(--broth);
+  }
+  .noodles path {
+    stroke: var(--noodle);
+  }
+  .cake {
+    fill: #fff4f2;
+  }
+  .cake-swirl {
+    fill: none;
+    stroke: #e8607a;
+    stroke-width: 2.5;
+  }
+  .egg-white {
+    fill: #fffaf0;
+  }
+  .egg-yolk {
+    fill: #f3a712;
+  }
+  .green {
+    fill: #4f9d4a;
+  }
+  .bowl-body {
+    fill: var(--bowl);
+  }
+  .band {
+    stroke: var(--pattern);
+    stroke-width: 4;
+  }
+  .pattern path {
+    fill: none;
+    stroke: var(--pattern);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+  .rim {
+    fill: none;
+    stroke: var(--rim);
+    stroke-width: 7;
+  }
+  .foot {
+    fill: var(--bowl-dark);
+  }
+  .cooking {
+    margin: 0;
+    font-size: clamp(1.1rem, 4vw, 1.5rem);
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .dots span {
+    animation: blink 1.4s infinite both;
+  }
+  .dots span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .dots span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+  @keyframes blink {
+    0%,
+    80%,
+    100% {
+      opacity: 0.15;
+    }
+    40% {
+      opacity: 1;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .avatar-cycle:hover img,
-    .avatar-wrap:hover .avatar-ring {
+    .steam path {
       animation: none;
+      opacity: 0.7;
+    }
+    .sticks,
+    .dots span {
+      animation: none;
+      opacity: 1;
     }
   }
 </style>

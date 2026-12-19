@@ -1,0 +1,239 @@
+---
+import Layout from '~/layouts/Layout.astro'
+import { getSortedPosts, dateString } from '~/utils'
+import { getCollection, render } from 'astro:content'
+import { Image } from 'astro:assets'
+import PostPreview from '~/components/PostPreview.astro'
+import profile0 from '~/content/profile-0.jpg'
+import profile1 from '~/content/profile-1.jpg'
+import profile2 from '~/content/profile-2.jpg'
+import profile3 from '~/content/profile-3.jpg'
+import { runTotals, toSec, fmtPace, fmtDuration, fmtDate } from '~/data/runs'
+
+const home = await getCollection('home')
+let HomeContent
+if (home.length > 0) {
+  const { Content } = await render(home[0])
+  HomeContent = Content
+}
+
+const avatars = [
+  { src: profile0, alt: 'Rajil at his graduation' },
+  { src: profile1, alt: 'Rajil at NASA JPL' },
+  { src: profile2, alt: 'Rajil in a Superheroes of Science beanie' },
+  { src: profile3, alt: 'Rajil in a tan jacket' },
+]
+
+const sortedPosts = await getSortedPosts()
+const recentPosts = sortedPosts.reverse().slice(0, 5)
+// The blog leads the homepage: the newest post is featured, any older ones are listed under it
+const [featured, ...olderPosts] = recentPosts
+
+// Latest run, straight from src/data/runs.ts — updates whenever a run is added
+const running = runTotals()
+const latest = running.latest
+---
+
+<Layout>
+  {
+    featured && (
+      <section class="mb-12" aria-label="Blog">
+        <div class="mb-3 flex items-baseline justify-between gap-4">
+          <h2 class="text-sm font-semibold tracking-widest text-foreground/55 uppercase">Blog</h2>
+          <a href="/posts" class="text-sm text-foreground/55 no-underline hover:text-foreground hover:underline">all posts →</a>
+        </div>
+        <a
+          href={`/posts/${featured.id}`}
+          class="featured-post group block rounded-lg border border-separator/60 p-5 no-underline transition-colors hover:border-foreground/40 sm:p-6"
+        >
+          <time datetime={featured.data.published.toISOString()} class="text-sm text-foreground/45">
+            {dateString(featured.data.published)}
+          </time>
+          <h3 class="mt-1 text-2xl leading-tight font-bold text-balance sm:text-3xl">{featured.data.title}</h3>
+          {featured.data.description && <p class="mt-2 text-foreground/70">{featured.data.description}</p>}
+          <p class="mt-4 text-sm font-semibold group-hover:underline">Read the post →</p>
+        </a>
+        {olderPosts.length > 0 && (
+          <div class="mt-4 flex flex-col">
+            {olderPosts.map((post) => (
+              <PostPreview post={post} />
+            ))}
+          </div>
+        )}
+      </section>
+    )
+  }
+
+  <div class="flex flex-col items-center justify-center gap-8">
+    <div class="avatar-wrap relative shrink-0">
+      <div
+        class="avatar-cycle relative size-48 overflow-hidden rounded-full ring-1 ring-foreground/15 sm:size-56"
+      >
+        {
+          avatars.map((a) => (
+            <Image
+              src={a.src}
+              alt={a.alt}
+              widths={[256, 512]}
+              height={256}
+              width={256}
+              class="absolute inset-0 size-full object-cover"
+            />
+          ))
+        }
+      </div>
+      <div class="avatar-ring" aria-hidden="true"></div>
+    </div>
+    <div class="prose max-w-prose text-center">
+      {HomeContent && <HomeContent />}
+      {
+        latest && (
+          <p>
+            Last run: <strong>{latest.distanceMi != null ? `${latest.distanceMi.toFixed(2)} mi in ` : ''}{latest.workoutTime}</strong> (
+            <a href="/run" class="no-underline hover:underline">{fmtDate(latest.date, { month: 'short', day: 'numeric' })}</a>, day {latest.day}).
+          </p>
+        )
+      }
+    </div>
+  </div>
+
+  {
+    latest && (
+      <section class="mt-12">
+        <div class="mb-4 flex items-baseline justify-between gap-4">
+          <h2 class="text-lg font-semibold">Running</h2>
+          <a href="/run" class="text-sm text-foreground/55 no-underline hover:text-foreground hover:underline">
+            Day {latest.day} · {fmtDate(latest.date, { weekday: 'short', month: 'short', day: 'numeric' })}
+          </a>
+        </div>
+        <div class="grid grid-cols-2 gap-x-4 gap-y-4 rounded-lg border border-separator/60 p-4 sm:grid-cols-5">
+          <div>
+            <div class="text-xs text-foreground/45">Distance</div>
+            <div class="text-xl font-semibold text-blue">{latest.distanceMi != null ? latest.distanceMi.toFixed(2) : '–'}<span class="ml-0.5 text-xs">mi</span></div>
+          </div>
+          <div>
+            <div class="text-xs text-foreground/45">Time</div>
+            <div class="text-xl font-semibold text-yellow">{latest.workoutTime}</div>
+          </div>
+          <div>
+            <div class="text-xs text-foreground/45">Pace</div>
+            <div class="text-xl font-semibold text-cyan">{latest.avgPace ? fmtPace(toSec(latest.avgPace)) : '–'}<span class="ml-0.5 text-xs">/mi</span></div>
+          </div>
+          <div>
+            <div class="text-xs text-foreground/45">Heart rate</div>
+            <div class="text-xl font-semibold text-red">{latest.avgHrBpm ?? '–'}<span class="ml-0.5 text-xs">bpm</span></div>
+          </div>
+          <div>
+            <div class="text-xs text-foreground/45">Elevation</div>
+            <div class="text-xl font-semibold text-green">{latest.elevationFt ?? '–'}<span class="ml-0.5 text-xs">ft</span></div>
+          </div>
+        </div>
+        <p class="mt-3 text-sm text-foreground/55">
+          {running.count} {running.count === 1 ? 'run' : 'runs'} · {running.totalMi.toFixed(2)} mi · {fmtDuration(running.totalSec)} total
+          {latest.location && <> · {latest.location}</>}
+        </p>
+        <p class="mt-2 text-sm">
+          <a href="/run" class="no-underline hover:underline">→ day-by-day log</a>
+        </p>
+      </section>
+    )
+  }
+
+</Layout>
+
+<style is:global>
+  a.heading-anchor {
+    display: none !important;
+  }
+</style>
+
+<style>
+  /* "Charging" loading ring that fills around the circle on hover */
+  @property --ring-progress {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  .avatar-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 9999px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+    background: conic-gradient(
+      from -90deg,
+      var(--theme-foreground) var(--ring-progress, 0%),
+      color-mix(in oklab, var(--theme-foreground) 10%, transparent) 0
+    );
+    -webkit-mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - 3px),
+      #000 calc(100% - 3px)
+    );
+    mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - 3px),
+      #000 calc(100% - 3px)
+    );
+  }
+  .avatar-wrap:hover .avatar-ring {
+    opacity: 1;
+    animation: ring-charge 4s linear infinite;
+  }
+  @keyframes ring-charge {
+    from {
+      --ring-progress: 0%;
+    }
+    to {
+      --ring-progress: 100%;
+    }
+  }
+
+  /* Hover to cross-fade through the photos */
+  .avatar-cycle img {
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  .avatar-cycle img:nth-child(1) {
+    opacity: 1;
+  }
+  .avatar-cycle:hover img {
+    animation: avatar-cycle 4s infinite;
+  }
+  .avatar-cycle:hover img:nth-child(1) {
+    animation-delay: -0.5s;
+  }
+  .avatar-cycle:hover img:nth-child(2) {
+    animation-delay: 0.5s;
+  }
+  .avatar-cycle:hover img:nth-child(3) {
+    animation-delay: 1.5s;
+  }
+  .avatar-cycle:hover img:nth-child(4) {
+    animation-delay: 2.5s;
+  }
+  @keyframes avatar-cycle {
+    0% {
+      opacity: 0;
+    }
+    8% {
+      opacity: 1;
+    }
+    25% {
+      opacity: 1;
+    }
+    33% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .avatar-cycle:hover img,
+    .avatar-wrap:hover .avatar-ring {
+      animation: none;
+    }
+  }
+</style>
