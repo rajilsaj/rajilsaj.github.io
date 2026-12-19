@@ -1,7 +1,7 @@
 {
   "_help": "Project pages whose text comes from Notion. Put the link (or ID) of each Notion page, per language. Leave empty to keep the Markdown file in src/content/projects/<lang>/<slug>.md.",
   "ia-lab": {
-    "fr": "",
+    "fr": "https://app.notion.com/p/ouilink/ia-lab-3098caf4b1a6804092eaf8319d7a0e97",
     "en": ""
   }
 }

@@ -27,6 +27,7 @@ export interface Project {
   links?: { label: string; url: string }[]
   demo?: boolean // true = placeholder project
   lang?: 'fr' | 'en' // language the project page opens in (default 'en'); the other one is one click away
+  languages?: ('fr' | 'en')[] // languages that are ready; others show greyed out in the switch (default: all with a page)
 }
 
 // Icon (24×24, white strokes) and colours for each type of project.
@@ -88,6 +89,7 @@ export const projects: Project[] = [
   {
     slug: 'ia-lab', // page text: src/content/projects/fr/ia-lab.md and en/ia-lab.md
     lang: 'fr',
+    languages: ['fr'], // English greyed out for now — add 'en' when it is ready
     name: 'IA Lab',
     type: 'ai',
     tagline: 'AI training lab for young people in Brazzaville',

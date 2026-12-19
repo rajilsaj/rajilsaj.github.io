@@ -12,14 +12,19 @@ export const defaultLang = (slug: string): Lang => projects.find((p) => p.slug =
 
 export const getArticle = (slug: string, lang: Lang) => getEntry('projectPages', `${lang}/${slug}`)
 
-/** Languages available for a project, with the address of each version. */
+/** Is this language version switched on for the project? (projects.ts `languages`) */
+export const isReady = (slug: string, lang: Lang) => {
+  const on = projects.find((p) => p.slug === slug)?.languages
+  return !on || on.includes(lang)
+}
+
+/** Both languages for the switch: the address of each version, or null when it is not ready (shown greyed out). */
 export async function languagesFor(slug: string) {
   const def = defaultLang(slug)
-  const out: { lang: Lang; url: string }[] = []
+  const out: { lang: Lang; url: string | null }[] = []
   for (const lang of LANGS) {
-    if (await getArticle(slug, lang)) {
-      out.push({ lang, url: lang === def ? `/projects/${slug}` : `/projects/${slug}/${lang}` })
-    }
+    const ok = isReady(slug, lang) && (await getArticle(slug, lang))
+    out.push({ lang, url: ok ? (lang === def ? `/projects/${slug}` : `/projects/${slug}/${lang}`) : null })
   }
   return out
 }

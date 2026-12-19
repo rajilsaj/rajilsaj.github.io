@@ -3,13 +3,13 @@
 import PlainLayout from '~/layouts/PlainLayout.astro'
 import ProjectArticle from '~/components/ProjectArticle.astro'
 import { projects } from '~/data/projects'
-import { defaultLang, getArticle, languagesFor, LANGS, type Lang } from '~/data/projectPages'
+import { defaultLang, getArticle, isReady, languagesFor, LANGS, type Lang } from '~/data/projectPages'
 
 export async function getStaticPaths() {
   const paths = []
   for (const p of projects) {
     for (const lang of LANGS) {
-      if (lang !== defaultLang(p.slug) && (await getArticle(p.slug, lang))) {
+      if (lang !== defaultLang(p.slug) && isReady(p.slug, lang) && (await getArticle(p.slug, lang))) {
         paths.push({ params: { slug: p.slug, lang } })
       }
     }

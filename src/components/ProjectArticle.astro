@@ -13,11 +13,12 @@ interface Props {
   entry: CollectionEntry<'projectPages'>
   slug: string
   lang: Lang
-  langs: { lang: Lang; url: string }[] // versions of this page, for the FR / EN switch
+  langs: { lang: Lang; url: string | null }[] // versions of this page, for the FR / EN switch (null = not ready)
 }
 const { entry, slug, lang, langs } = Astro.props
 const t = UI[lang]
 const here = langs.find((l) => l.lang === lang)?.url ?? `/projects/${slug}`
+const soon = lang === 'fr' ? 'Bientôt disponible' : 'Coming soon'
 const { Content, headings } = await render(entry)
 const sections = headings.filter((h) => h.depth === 2)
 const words = (entry.body ?? '').split(/\s+/).filter(Boolean).length
@@ -47,6 +48,10 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
               {i > 0 && <span class="sep">/</span>}
               {l.lang === lang ? (
                 <span class="cur" aria-current="true">{l.lang.toUpperCase()}</span>
+              ) : !l.url ? (
+                <span class="off" title={soon} aria-disabled="true">
+                  {l.lang === 'en' ? 'English' : 'Français'}
+                </span>
               ) : (
                 <a href={l.url} hreflang={l.lang} lang={l.lang}>
                   {l.lang === 'en' ? 'English' : 'Français'}
@@ -519,6 +524,13 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
   }
   .lang a:hover {
     border-color: var(--grey);
+  }
+  .lang .off {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    opacity: 0.4;
+    cursor: not-allowed;
   }
   .top a {
     font-family: var(--mono);
