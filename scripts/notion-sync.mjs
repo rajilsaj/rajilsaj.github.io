@@ -80,7 +80,10 @@ export async function pageToMarkdown(notion, id) {
     dek = blocks[qi].parent.replace(/^>\s?/gm, '').trim()
     blocks.splice(qi, 1)
   }
-  const body = shiftHeadings(n2m.toMarkdownString(blocks).parent ?? '').trim()
+  // headings are already bold: drop Notion's bold/italic marks inside them so the Sommaire stays clean
+  const body = shiftHeadings(n2m.toMarkdownString(blocks).parent ?? '')
+    .replace(/^(#{1,6} )(.*)$/gm, (_, h, t) => h + t.replace(/\*\*|__/g, '').replace(/(^|\s)[*_](\S[^*_]*\S)[*_](?=\s|$)/g, '$1$2').trim())
+    .trim()
   return { title, dek, body, edited: page.last_edited_time }
 }
 
