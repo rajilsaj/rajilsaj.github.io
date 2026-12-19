@@ -1,0 +1,30 @@
+---
+// /projects/<slug>/<lang>/edit → opens that language version in edit mode
+import { projects } from '~/data/projects'
+import { defaultLang, getArticle, LANGS } from '~/data/projectPages'
+
+export async function getStaticPaths() {
+  const paths = []
+  for (const p of projects) {
+    for (const lang of LANGS) {
+      if (lang !== defaultLang(p.slug) && (await getArticle(p.slug, lang))) {
+        paths.push({ params: { slug: p.slug, lang } })
+      }
+    }
+  }
+  return paths
+}
+const target = `/projects/${Astro.params.slug}/${Astro.params.lang}?edit`
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+    <title>Opening the editor…</title>
+    <script is:inline define:vars={{ target }}>location.replace(target)</script>
+  </head>
+  <body><a href={target}>Open the editor</a></body>
+</html>

@@ -26,6 +26,7 @@ export interface Project {
   year?: number
   links?: { label: string; url: string }[]
   demo?: boolean // true = placeholder project
+  lang?: 'fr' | 'en' // language the project page opens in (default 'en'); the other one is one click away
 }
 
 // Icon (24×24, white strokes) and colours for each type of project.
@@ -85,7 +86,8 @@ export const PROJECT_TYPES: Record<
 
 export const projects: Project[] = [
   {
-    slug: 'ia-lab', // page text lives in src/content/projects/ia-lab.md
+    slug: 'ia-lab', // page text: src/content/projects/fr/ia-lab.md and en/ia-lab.md
+    lang: 'fr',
     name: 'IA Lab',
     type: 'ai',
     tagline: 'AI training lab for young people in Brazzaville',

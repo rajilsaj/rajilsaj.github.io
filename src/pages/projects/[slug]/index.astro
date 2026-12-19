@@ -3,7 +3,7 @@
 import PlainLayout from '~/layouts/PlainLayout.astro'
 import AppIcon from '~/components/AppIcon.astro'
 import ProjectArticle from '~/components/ProjectArticle.astro'
-import { getEntry } from 'astro:content'
+import { defaultLang, getArticle, languagesFor, LANGS } from '~/data/projectPages'
 import { projects, PROJECT_TYPES, type Project } from '~/data/projects'
 
 export function getStaticPaths() {
@@ -14,12 +14,24 @@ const { project } = Astro.props as { project: Project }
 const type = PROJECT_TYPES[project.type]
 const primary = project.links?.[0]
 const others = project.links?.slice(1) ?? []
-// A Markdown page in src/content/projects/<slug>.md turns this into a long-form article page
-const article = await getEntry('projectPages', project.slug)
+// A Markdown page in src/content/projects/<lang>/<slug>.md turns this into a long-form article page,
+// shown here in the project's default language (or whichever language exists).
+const langs = await languagesFor(project.slug)
+let lang = defaultLang(project.slug)
+let article = await getArticle(project.slug, lang)
+if (!article) {
+  for (const l of LANGS) {
+    article = await getArticle(project.slug, l)
+    if (article) {
+      lang = l
+      break
+    }
+  }
+}
 ---
 
-<PlainLayout title={`${project.name} · Projects · Rajil Vembe`} description={article?.data.dek ?? project.tagline} dark={!!article}>
-  {article ? <ProjectArticle entry={article} slug={project.slug} /> : (
+<PlainLayout title={`${project.name} · ${article && lang === 'fr' ? 'Projets' : 'Projects'} · Rajil Vembe`} description={article?.data.dek ?? project.tagline} dark={!!article} lang={article ? lang : 'en'}>
+  {article ? <ProjectArticle entry={article} slug={project.slug} lang={lang} langs={langs} /> : (
   <main class="wrap">
     <nav class="top"><a href="/projects">← Projects</a></nav>
 

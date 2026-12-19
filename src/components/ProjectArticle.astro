@@ -7,31 +7,56 @@
 import '@fontsource-variable/inter'
 import { render, type CollectionEntry } from 'astro:content'
 import siteConfig from '~/site.config'
+import { UI, type Lang } from '~/data/projectPages'
 
 interface Props {
   entry: CollectionEntry<'projectPages'>
   slug: string
+  lang: Lang
+  langs: { lang: Lang; url: string }[] // versions of this page, for the FR / EN switch
 }
-const { entry, slug } = Astro.props
+const { entry, slug, lang, langs } = Astro.props
+const t = UI[lang]
+const here = langs.find((l) => l.lang === lang)?.url ?? `/projects/${slug}`
 const { Content, headings } = await render(entry)
 const sections = headings.filter((h) => h.depth === 2)
 const words = (entry.body ?? '').split(/\s+/).filter(Boolean).length
 const minutes = Math.max(1, Math.round(words / 200))
-const published = entry.data.published.toLocaleDateString('en-US', {
+const published = entry.data.published.toLocaleDateString(t.locale, {
   month: 'short',
   day: 'numeric',
   year: 'numeric',
   timeZone: 'UTC',
 })
-const pageUrl = new URL(`/projects/${slug}`, siteConfig.site).href
+const pageUrl = new URL(here, siteConfig.site).href
 const share = encodeURIComponent(pageUrl)
 const shareText = encodeURIComponent(entry.data.title)
 const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ?? '').trim()}\n`
 ---
 
-<div class="cc" data-slug={slug}>
+<div class="cc" data-file={`src/content/projects/${lang}/${slug}.md`} data-copied={t.copied}>
   <div class="grid head-grid">
-  <nav class="top"><a href="/projects">← Projects</a></nav>
+  <nav class="top">
+    <a href="/projects">← {t.projects}</a>
+    {
+      langs.length > 1 && (
+        <span class="lang" aria-label="Language">
+          {langs.map((l, i) => (
+            <>
+              {i > 0 && <span class="sep">/</span>}
+              {l.lang === lang ? (
+                <span class="cur" aria-current="true">{l.lang.toUpperCase()}</span>
+              ) : (
+                <a href={l.url} hreflang={l.lang} lang={l.lang}>
+                  {l.lang === 'en' ? 'English' : 'Français'}
+                </a>
+              )}
+            </>
+          ))}
+        </span>
+      )
+    }
+  </nav>
   <header class="hero" id="hero">
     <div class="icon" aria-hidden="true">
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
@@ -46,9 +71,9 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
     <h1 data-field="title">{entry.data.title}</h1>
     <p class="dek" data-field="dek">{entry.data.dek}</p>
     <dl class="meta">
-      <div><dt>Author</dt><dd><span aria-hidden="true">└</span>{entry.data.author}</dd></div>
-      <div><dt>Category</dt><dd><span aria-hidden="true">└</span>{entry.data.category}</dd></div>
-      <div><dt>Published</dt><dd><span aria-hidden="true">└</span>{published}</dd></div>
+      <div><dt>{t.author}</dt><dd><span aria-hidden="true">└</span>{entry.data.author}</dd></div>
+      <div><dt>{t.category}</dt><dd><span aria-hidden="true">└</span>{entry.data.category}</dd></div>
+      <div><dt>{t.published}</dt><dd><span aria-hidden="true">└</span>{published}</dd></div>
     </dl>
   </header>
   </div>
@@ -59,7 +84,7 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
     <aside class="side">
       <div class="sticky">
         <p class="side-title" id="side-title">{entry.data.title}</p>
-        <p class="label">Tree</p>
+        <p class="label">{t.tree}</p>
         <ol class="tree" id="tree">
           {
             sections.map((h) => (
@@ -76,16 +101,16 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
           <span class="track"><span class="fill" id="fill"></span></span>
           <span id="pct">00%</span>
         </div>
-        <p class="label">{minutes} min read</p>
+        <p class="label">{minutes} {t.read}</p>
 
         <div class="share">
-          <p class="label">Share</p>
+          <p class="label">{t.share}</p>
           <ul>
             <li><span aria-hidden="true">└</span><a href={`https://x.com/intent/post?url=${share}&text=${shareText}`} target="_blank" rel="noopener">X.com</a></li>
             <li><span aria-hidden="true">└</span><a href={`https://www.linkedin.com/sharing/share-offsite/?url=${share}`} target="_blank" rel="noopener">LinkedIn</a></li>
-            <li><span aria-hidden="true">└</span><a href={`mailto:?subject=${shareText}&body=${share}`}>Email</a></li>
-            <li><span aria-hidden="true">└</span><button type="button" data-copy={pageUrl}>Copy URL</button></li>
-            <li><span aria-hidden="true">└</span><button type="button" data-copy={markdown}>Copy markdown</button></li>
+            <li><span aria-hidden="true">└</span><a href={`mailto:?subject=${shareText}&body=${share}`}>{t.email}</a></li>
+            <li><span aria-hidden="true">└</span><button type="button" data-copy={pageUrl}>{t.copyUrl}</button></li>
+            <li><span aria-hidden="true">└</span><button type="button" data-copy={markdown}>{t.copyMd}</button></li>
           </ul>
         </div>
       </div>
@@ -97,9 +122,9 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
   </div>
 
   <footer class="end">
-    <p>More projects are on the way.</p>
-    <a href="/projects">← All projects</a>
-    <a class="edit-link" href={`/projects/${slug}?edit`}>✎ Edit this page</a>
+    <p>{t.more}</p>
+    <a href="/projects">{t.all}</a>
+    <a class="edit-link" href={`${here}?edit`}>{t.edit}</a>
   </footer>
 </div>
 
@@ -126,6 +151,7 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
   import { gfm } from 'turndown-plugin-gfm'
 
   const body = document.getElementById('article-body') as HTMLElement
+  const root = document.querySelector<HTMLElement>('.cc')!
 
   // ---------- reading progress, active section, sticky title ----------
   const fill = document.getElementById('fill')
@@ -157,7 +183,7 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
     btn.addEventListener('click', async () => {
       await navigator.clipboard.writeText(btn.dataset.copy ?? '')
       const label = btn.textContent
-      btn.textContent = 'Copied ✓'
+      btn.textContent = root.dataset.copied ?? 'Copied ✓'
       setTimeout(() => (btn.textContent = label), 1500)
     }),
   )
@@ -165,8 +191,7 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
   // ---------- live editor (?edit) ----------
   const REPO = 'rajilsaj/rajilsaj.github.io'
   const BRANCH = 'main'
-  const root = document.querySelector<HTMLElement>('.cc')!
-  const FILE = `src/content/projects/${root.dataset.slug}.md`
+  const FILE = root.dataset.file!
 
   if (new URLSearchParams(location.search).has('edit') || location.hash === '#edit') startEditing()
 
@@ -302,8 +327,35 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
     padding-right: 2rem;
   }
   .top {
-    grid-column: 1;
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
     padding-top: 1.25rem;
+  }
+  .lang {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--grey);
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+  .lang .cur {
+    color: var(--white);
+    font-weight: 700;
+  }
+  .lang .sep {
+    color: var(--faint);
+  }
+  .lang a {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .lang a:hover {
+    border-color: var(--grey);
   }
   .top a {
     font-family: var(--mono);

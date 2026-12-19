@@ -7,12 +7,13 @@ interface Props {
   title: string
   description?: string
   dark?: boolean // dark page (used by long-form project pages)
+  lang?: string
 }
-const { title, description = siteConfig.description, dark = false } = Astro.props
+const { title, description = siteConfig.description, dark = false, lang = 'en' } = Astro.props
 ---
 
 <!doctype html>
-<html lang="en" class:list={[{ dark }]}>
+<html lang={lang} class:list={[{ dark }]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
