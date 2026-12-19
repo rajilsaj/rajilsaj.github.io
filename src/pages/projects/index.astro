@@ -2,32 +2,23 @@
 // rajil.me/projects — projects shown as apps. Data: src/data/projects.ts
 import PlainLayout from '~/layouts/PlainLayout.astro'
 import AppIcon from '~/components/AppIcon.astro'
-import { projects, PROJECT_TYPES, type ProjectType } from '~/data/projects'
+import { projects, PROJECT_TYPES } from '~/data/projects'
 
-const usedTypes = [...new Set(projects.map((p) => p.type))] as ProjectType[]
 ---
 
-<PlainLayout title="Projects · Rajil Vembe" description="Things I build — shown like apps.">
+<PlainLayout title="Projects · Rajil Vembe" description="What’s making me vibrate right now — the things Rajil is working on.">
   <main class="wrap">
     <nav class="top"><a href="/">← rajil.me</a></nav>
 
     <header class="head">
       <h1>Projects</h1>
-      <p>Things I build. Tap an app to open it.</p>
+      <p>What’s making me vibrate right now — the things I’m working on.</p>
     </header>
 
-    {
-      usedTypes.length > 1 && (
-        <div class="filters" role="toolbar" aria-label="Filter by type">
-          <button type="button" class="chip on" data-filter="all">All</button>
-          {usedTypes.map((t) => (
-            <button type="button" class="chip" data-filter={t}>
-              {PROJECT_TYPES[t].label}
-            </button>
-          ))}
-        </div>
-      )
-    }
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      <input type="search" id="q" placeholder="Search projects" aria-label="Search projects" autocomplete="off" />
+    </div>
 
     {
       projects.length === 0 ? (
@@ -35,7 +26,7 @@ const usedTypes = [...new Set(projects.map((p) => p.type))] as ProjectType[]
       ) : (
         <ul class="grid">
           {projects.map((p) => (
-            <li data-type={p.type}>
+            <li data-search={[p.name, p.tagline, PROJECT_TYPES[p.type].label, ...(p.stack ?? [])].join(' ').toLowerCase()}>
               <a class="app" href={`/projects/${p.slug}`}>
                 <AppIcon type={p.type} />
                 <span class="name">{p.name}</span>
@@ -46,19 +37,24 @@ const usedTypes = [...new Set(projects.map((p) => p.type))] as ProjectType[]
         </ul>
       )
     }
+    <p class="empty" id="no-match" hidden>No project matches your search.</p>
   </main>
 </PlainLayout>
 
 <script>
-  const chips = document.querySelectorAll<HTMLButtonElement>('.chip')
+  const q = document.querySelector<HTMLInputElement>('#q')
   const apps = document.querySelectorAll<HTMLLIElement>('.grid li')
-  chips.forEach((chip) =>
-    chip.addEventListener('click', () => {
-      const f = chip.dataset.filter
-      chips.forEach((c) => c.classList.toggle('on', c === chip))
-      apps.forEach((li) => (li.hidden = f !== 'all' && li.dataset.type !== f))
-    }),
-  )
+  const none = document.querySelector<HTMLElement>('#no-match')
+  q?.addEventListener('input', () => {
+    const words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
+    let shown = 0
+    apps.forEach((li) => {
+      const hit = words.every((w) => li.dataset.search?.includes(w))
+      li.hidden = !hit
+      if (hit) shown++
+    })
+    if (none) none.hidden = shown > 0
+  })
 </script>
 
 <style>
@@ -87,29 +83,40 @@ const usedTypes = [...new Set(projects.map((p) => p.type))] as ProjectType[]
     margin: 0.4rem 0 0;
     color: var(--muted);
   }
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+  .search {
+    position: relative;
     margin-bottom: 2rem;
+    max-width: 420px;
   }
-  .chip {
+  .search svg {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: var(--faint);
+    stroke-width: 2;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .search input {
+    width: 100%;
     font: inherit;
-    font-size: 0.8rem;
-    padding: 0.35rem 0.85rem;
+    font-size: 0.9rem;
+    padding: 0.7rem 1rem 0.7rem 2.6rem;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--card);
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .chip:hover {
     color: var(--ink);
+    outline: none;
   }
-  .chip.on {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--bg);
+  .search input::placeholder {
+    color: var(--faint);
+  }
+  .search input:focus {
+    border-color: var(--muted);
   }
   .grid {
     list-style: none;
