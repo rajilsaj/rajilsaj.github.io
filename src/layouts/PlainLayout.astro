@@ -1,0 +1,65 @@
+---
+// Plain page shell (cream background, monospace, shared © footer) used by /projects.
+import siteConfig from '~/site.config'
+import { copyright } from '~/copyright'
+
+interface Props {
+  title: string
+  description?: string
+}
+const { title, description = siteConfig.description } = Astro.props
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, siteConfig.site)} />
+  </head>
+  <body>
+    <slot />
+    <footer class="site-copy">{copyright}</footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #fbf7f0;
+    --ink: #2b2622;
+    --muted: #8a7f73;
+    --faint: #a69b8e;
+    --line: #e9e1d4;
+    --card: #ffffff;
+  }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+  a {
+    color: inherit;
+  }
+  .site-copy {
+    margin-top: auto;
+    text-align: center;
+    padding: 1.5rem 1rem 1rem;
+    font-size: 0.875rem;
+    color: var(--faint);
+  }
+</style>

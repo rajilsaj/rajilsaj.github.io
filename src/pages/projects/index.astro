@@ -1,0 +1,165 @@
+---
+// rajil.me/projects — projects shown as apps. Data: src/data/projects.ts
+import PlainLayout from '~/layouts/PlainLayout.astro'
+import AppIcon from '~/components/AppIcon.astro'
+import { projects, PROJECT_TYPES, type ProjectType } from '~/data/projects'
+
+const usedTypes = [...new Set(projects.map((p) => p.type))] as ProjectType[]
+---
+
+<PlainLayout title="Projects · Rajil Vembe" description="Things I build — shown like apps.">
+  <main class="wrap">
+    <nav class="top"><a href="/">← rajil.me</a></nav>
+
+    <header class="head">
+      <h1>Projects</h1>
+      <p>Things I build. Tap an app to open it.</p>
+    </header>
+
+    {
+      usedTypes.length > 1 && (
+        <div class="filters" role="toolbar" aria-label="Filter by type">
+          <button type="button" class="chip on" data-filter="all">All</button>
+          {usedTypes.map((t) => (
+            <button type="button" class="chip" data-filter={t}>
+              {PROJECT_TYPES[t].label}
+            </button>
+          ))}
+        </div>
+      )
+    }
+
+    {
+      projects.length === 0 ? (
+        <p class="empty">No projects yet — coming soon.</p>
+      ) : (
+        <ul class="grid">
+          {projects.map((p) => (
+            <li data-type={p.type}>
+              <a class="app" href={`/projects/${p.slug}`}>
+                <AppIcon type={p.type} />
+                <span class="name">{p.name}</span>
+                <span class="kind">{PROJECT_TYPES[p.type].label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </main>
+</PlainLayout>
+
+<script>
+  const chips = document.querySelectorAll<HTMLButtonElement>('.chip')
+  const apps = document.querySelectorAll<HTMLLIElement>('.grid li')
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      const f = chip.dataset.filter
+      chips.forEach((c) => c.classList.toggle('on', c === chip))
+      apps.forEach((li) => (li.hidden = f !== 'all' && li.dataset.type !== f))
+    }),
+  )
+</script>
+
+<style>
+  .wrap {
+    width: min(100%, 880px);
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2rem;
+  }
+  .top a {
+    font-size: 0.875rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .top a:hover {
+    color: var(--ink);
+  }
+  .head {
+    margin: 2.5rem 0 1.5rem;
+  }
+  .head h1 {
+    margin: 0;
+    font-size: clamp(1.8rem, 5vw, 2.4rem);
+    letter-spacing: -0.02em;
+  }
+  .head p {
+    margin: 0.4rem 0 0;
+    color: var(--muted);
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+  }
+  .chip {
+    font: inherit;
+    font-size: 0.8rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .chip:hover {
+    color: var(--ink);
+  }
+  .chip.on {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 2rem 1rem;
+  }
+  .grid li[hidden] {
+    display: none;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    text-decoration: none;
+    text-align: center;
+    border-radius: 18px;
+    padding: 0.4rem 0.2rem;
+    outline-offset: 4px;
+  }
+  .app :global(.app-icon) {
+    transition: transform 0.18s ease;
+  }
+  .app:hover :global(.app-icon) {
+    transform: translateY(-3px) scale(1.04);
+  }
+  .app:active :global(.app-icon) {
+    transform: scale(0.95);
+  }
+  .name {
+    font-size: 0.85rem;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+  .kind {
+    font-size: 0.7rem;
+    color: var(--faint);
+    margin-top: -0.35rem;
+  }
+  .empty {
+    color: var(--muted);
+    text-align: center;
+    padding: 4rem 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .app :global(.app-icon) {
+      transition: none;
+    }
+  }
+</style>

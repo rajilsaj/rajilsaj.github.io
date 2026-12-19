@@ -1,0 +1,214 @@
+---
+// One project, like an app's page in an app store. Data: src/data/projects.ts
+import PlainLayout from '~/layouts/PlainLayout.astro'
+import AppIcon from '~/components/AppIcon.astro'
+import { projects, PROJECT_TYPES, type Project } from '~/data/projects'
+
+export function getStaticPaths() {
+  return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }))
+}
+
+const { project } = Astro.props as { project: Project }
+const type = PROJECT_TYPES[project.type]
+const primary = project.links?.[0]
+const others = project.links?.slice(1) ?? []
+---
+
+<PlainLayout title={`${project.name} · Projects · Rajil Vembe`} description={project.tagline}>
+  <main class="wrap">
+    <nav class="top"><a href="/projects">← Projects</a></nav>
+
+    <header class="app-head">
+      <AppIcon type={project.type} size={112} />
+      <div class="titles">
+        <h1>{project.name}</h1>
+        <p class="tagline">{project.tagline}</p>
+        <div class="actions">
+          {
+            primary ? (
+              <a class="get" href={primary.url} target="_blank" rel="noopener">
+                {primary.label}
+              </a>
+            ) : (
+              <span class="get off">Soon</span>
+            )
+          }
+          {project.demo && <span class="badge">Demo project</span>}
+        </div>
+      </div>
+    </header>
+
+    <dl class="facts">
+      <div><dt>Type</dt><dd>{type.label}</dd></div>
+      {project.status && <div><dt>Status</dt><dd>{project.status}</dd></div>}
+      {project.year && <div><dt>Year</dt><dd>{project.year}</dd></div>}
+      {project.stack?.length && <div><dt>Built with</dt><dd>{project.stack.join(' · ')}</dd></div>}
+    </dl>
+
+    <section class="shots" aria-label="Preview">
+      {
+        [0, 1, 2].map((i) => (
+          <div class="shot" style={`--from:${type.from};--to:${type.to};--i:${i}`}>
+            <span>Preview {i + 1}</span>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="about">
+      <h2>About</h2>
+      <p>{project.description}</p>
+      {
+        project.features?.length && (
+          <>
+            <h2>What it does</h2>
+            <ul>
+              {project.features.map((f) => (
+                <li>{f}</li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+      {
+        others.length > 0 && (
+          <>
+            <h2>Links</h2>
+            <ul>
+              {others.map((l) => (
+                <li>
+                  <a href={l.url} target="_blank" rel="noopener">
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </section>
+  </main>
+</PlainLayout>
+
+<style>
+  .wrap {
+    width: min(100%, 760px);
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2rem;
+  }
+  .top a {
+    font-size: 0.875rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .top a:hover {
+    color: var(--ink);
+  }
+  .app-head {
+    display: flex;
+    gap: 1.25rem;
+    align-items: center;
+    margin: 2.5rem 0 1.75rem;
+  }
+  .titles h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 5vw, 2rem);
+    letter-spacing: -0.02em;
+  }
+  .tagline {
+    margin: 0.25rem 0 0.9rem;
+    color: var(--muted);
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .get {
+    display: inline-block;
+    padding: 0.4rem 1.3rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: none;
+    letter-spacing: 0.04em;
+  }
+  .get.off {
+    background: var(--line);
+    color: var(--muted);
+  }
+  .badge {
+    font-size: 0.7rem;
+    color: var(--muted);
+    border: 1px dashed var(--faint);
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0.75rem;
+    margin: 0 0 1.75rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .facts dt {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+  }
+  .facts dd {
+    margin: 0.2rem 0 0;
+    font-size: 0.9rem;
+  }
+  .shots {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(180px, 1fr);
+    gap: 0.75rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    margin-bottom: 1.5rem;
+    scroll-snap-type: x mandatory;
+  }
+  .shot {
+    aspect-ratio: 9 / 16;
+    max-height: 340px;
+    border-radius: 18px;
+    background:
+      radial-gradient(circle at calc(30% + var(--i) * 20%) 25%, rgb(255 255 255 / 0.35), transparent 45%),
+      linear-gradient(160deg, var(--from), var(--to));
+    display: grid;
+    place-items: end center;
+    padding: 1rem;
+    color: rgb(255 255 255 / 0.85);
+    font-size: 0.75rem;
+    scroll-snap-align: start;
+  }
+  .about h2 {
+    font-size: 1rem;
+    margin: 1.5rem 0 0.5rem;
+  }
+  .about p,
+  .about li {
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--ink) 85%, transparent);
+  }
+  .about ul {
+    padding-left: 1.2rem;
+    margin: 0;
+  }
+  @media (max-width: 480px) {
+    .app-head {
+      gap: 1rem;
+    }
+    .app-head :global(.app-icon) {
+      --size: 88px !important;
+    }
+  }
+</style>
