@@ -60,6 +60,7 @@ const projectPagesCollection = defineCollection({
     category: z.string(),
     author: z.string().default('Rajil Vembe'),
     published: z.coerce.date(),
+    notion: z.string().optional(), // set when the text comes from a Notion page
   }),
 })
 

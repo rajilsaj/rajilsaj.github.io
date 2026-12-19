@@ -40,6 +40,7 @@ export const UI = {
     more: 'D’autres projets arrivent bientôt.',
     all: '← Tous les projets',
     edit: '✎ Modifier cette page',
+    editNotion: '✎ Modifier dans Notion',
     locale: 'fr-FR',
   },
   en: {
@@ -57,6 +58,7 @@ export const UI = {
     more: 'More projects are on the way.',
     all: '← All projects',
     edit: '✎ Edit this page',
+    editNotion: '✎ Edit in Notion',
     locale: 'en-US',
   },
 } as const

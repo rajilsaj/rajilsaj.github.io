@@ -31,10 +31,11 @@ const published = entry.data.published.toLocaleDateString(t.locale, {
 const pageUrl = new URL(here, siteConfig.site).href
 const share = encodeURIComponent(pageUrl)
 const shareText = encodeURIComponent(entry.data.title)
+const notionUrl = entry.data.notion ? `https://www.notion.so/${entry.data.notion}` : null
 const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ?? '').trim()}\n`
 ---
 
-<div class="cc" data-file={`src/content/projects/${lang}/${slug}.md`} data-copied={t.copied}>
+<div class="cc" data-file={`src/content/projects/${lang}/${slug}.md`} data-copied={t.copied} data-notion={notionUrl ?? ''}>
   <div class="grid head-grid">
   <nav class="top">
     <a href="/projects">← {t.projects}</a>
@@ -124,7 +125,17 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
   <footer class="end">
     <p>{t.more}</p>
     <a href="/projects">{t.all}</a>
-    <a class="edit-link" href={`${here}?edit`}>{t.edit}</a>
+    {
+      notionUrl ? (
+        <a class="edit-link" href={notionUrl} target="_blank" rel="noopener">
+          {t.editNotion}
+        </a>
+      ) : (
+        <a class="edit-link" href={`${here}?edit`}>
+          {t.edit}
+        </a>
+      )
+    }
   </footer>
 </div>
 
@@ -205,7 +216,10 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
   const BRANCH = 'main'
   const FILE = root.dataset.file!
 
-  if (new URLSearchParams(location.search).has('edit') || location.hash === '#edit') startEditing()
+  // Pages that come from Notion are edited in Notion: /edit sends you there.
+  const wantsEdit = new URLSearchParams(location.search).has('edit') || location.hash === '#edit'
+  if (wantsEdit && root.dataset.notion) location.replace(root.dataset.notion)
+  else if (wantsEdit) startEditing()
 
   function startEditing() {
     document.body.classList.add('editing')

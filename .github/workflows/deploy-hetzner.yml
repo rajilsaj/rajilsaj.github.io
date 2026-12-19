@@ -5,6 +5,7 @@
 #   HETZNER_SSH_KEY      private key of the "deploy" user on the server
 #   HETZNER_KNOWN_HOSTS  output of: ssh-keyscan -t ed25519 <server ip>
 #   HETZNER_HOST         server IP (37.27.203.126)
+#   NOTION_TOKEN         (optional) Notion integration secret, for pages listed in src/data/notion-pages.json
 
 name: Deploy to Hetzner
 
@@ -12,6 +13,9 @@ on:
   push:
     branches: ['main']
   workflow_dispatch:
+  # Rebuild regularly so edits made in Notion show up on the site on their own
+  schedule:
+    - cron: '*/15 * * * *'
 
 permissions:
   contents: read
@@ -37,9 +41,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build site (Astro + Pagefind)
+      - name: Build site (Notion sync + Astro + Pagefind)
         env:
           PUBLIC_KPREP_API: ${{ vars.PUBLIC_KPREP_API }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
         run: npm run build
 
       - name: Check build output

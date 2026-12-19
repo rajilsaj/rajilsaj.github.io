@@ -1,0 +1,110 @@
+// Pull project pages from Notion before the site is built (runs as `prebuild`).
+//
+// For each page listed in src/data/notion-pages.json, it writes
+// src/content/projects/<lang>/<slug>.md in the site's own design:
+//   - title       ← the Notion page title
+//   - subtitle    ← the first quote block of the page, if any (otherwise unchanged)
+//   - text        ← everything else (Notion headings 1/2/3 become the page's sections/subsections)
+//   - images      ← downloaded into public/notion/ (Notion image links expire after an hour)
+// Author, category and date stay as they are in the Markdown file.
+//
+// Needs the NOTION_TOKEN environment variable (a Notion integration secret).
+// Without it, or if Notion fails, the existing Markdown files are used unchanged.
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import crypto from 'node:crypto'
+import { Client } from '@notionhq/client'
+import { NotionToMarkdown } from 'notion-to-md'
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const CONFIG = path.join(ROOT, 'src/data/notion-pages.json')
+const IMG_DIR = path.join(ROOT, 'public/notion')
+
+/** Notion page link or ID → 32-character page ID */
+export function pageId(link) {
+  const hex = String(link).replace(/-/g, '').match(/[0-9a-f]{32}(?=[^0-9a-f]*$|\?|$)/i)
+  return hex ? hex[0] : null
+}
+
+const yaml = (s) => JSON.stringify(String(s).replace(/\s+/g, ' ').trim())
+
+/** Shift Notion headings down one level: the page title is the only top heading. */
+export function shiftHeadings(md) {
+  return md.replace(/^(#{1,5}) /gm, (_, h) => `${h}# `)
+}
+
+async function saveImage(url) {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`image ${res.status}`)
+  const type = res.headers.get('content-type') ?? ''
+  const ext = type.includes('png') ? 'png' : type.includes('gif') ? 'gif' : type.includes('webp') ? 'webp' : type.includes('svg') ? 'svg' : 'jpg'
+  const name = crypto.createHash('sha1').update(url.split('?')[0]).digest('hex').slice(0, 16) + '.' + ext
+  await fs.mkdir(IMG_DIR, { recursive: true })
+  await fs.writeFile(path.join(IMG_DIR, name), Buffer.from(await res.arrayBuffer()))
+  return `/notion/${name}`
+}
+
+export async function pageToMarkdown(notion, id) {
+  const n2m = new NotionToMarkdown({ notionClient: notion, config: { parseChildPages: false } })
+  // keep images as files on the site
+  n2m.setCustomTransformer('image', async (block) => {
+    const img = block.image
+    const url = img.type === 'external' ? img.external.url : img.file.url
+    const alt = (img.caption ?? []).map((t) => t.plain_text).join('')
+    try {
+      return `![${alt}](${await saveImage(url)})`
+    } catch {
+      return `![${alt}](${url})`
+    }
+  })
+  const page = await notion.pages.retrieve({ page_id: id })
+  const titleProp = Object.values(page.properties ?? {}).find((p) => p.type === 'title')
+  const title = (titleProp?.title ?? []).map((t) => t.plain_text).join('').trim()
+
+  const blocks = await n2m.pageToMarkdown(id)
+  // first quote block = subtitle
+  let dek = null
+  const qi = blocks.findIndex((b) => b.type === 'quote')
+  if (qi === 0 || (qi > 0 && blocks.slice(0, qi).every((b) => !b.parent.trim()))) {
+    dek = blocks[qi].parent.replace(/^>\s?/gm, '').trim()
+    blocks.splice(qi, 1)
+  }
+  const body = shiftHeadings(n2m.toMarkdownString(blocks).parent ?? '').trim()
+  return { title, dek, body, edited: page.last_edited_time }
+}
+
+async function main() {
+  const token = process.env.NOTION_TOKEN
+  const config = JSON.parse(await fs.readFile(CONFIG, 'utf8'))
+  const wanted = Object.entries(config).filter(([k]) => !k.startsWith('_'))
+  if (!token) {
+    console.log('[notion] NOTION_TOKEN not set — using the Markdown files as they are.')
+    return
+  }
+  const notion = new Client({ auth: token })
+  for (const [slug, langs] of wanted) {
+    for (const [lang, link] of Object.entries(langs)) {
+      const id = link && pageId(link)
+      if (!id) continue
+      const file = path.join(ROOT, 'src/content/projects', lang, `${slug}.md`)
+      try {
+        const { title, dek, body } = await pageToMarkdown(notion, id)
+        let front = 'title: ""\ndek: ""\ncategory: ""\nauthor: Rajil Vembe\npublished: ' + new Date().toISOString().slice(0, 10)
+        try {
+          const old = await fs.readFile(file, 'utf8')
+          front = old.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? front
+        } catch {}
+        if (title) front = front.replace(/^title:.*$/m, `title: ${yaml(title)}`)
+        if (dek) front = front.replace(/^dek:.*$/m, `dek: ${yaml(dek)}`)
+        front = front.replace(/^notion:.*\n?/m, '') + `\nnotion: ${yaml(id)}`
+        await fs.mkdir(path.dirname(file), { recursive: true })
+        await fs.writeFile(file, `---\n${front}\n---\n\n${body}\n`)
+        console.log(`[notion] ${slug} (${lang}) ← Notion page ${id}`)
+      } catch (err) {
+        console.warn(`[notion] ${slug} (${lang}): could not read Notion page ${id} — keeping the Markdown file. ${err.message}`)
+      }
+    }
+  }
+}
+
+if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1]))) await main()
