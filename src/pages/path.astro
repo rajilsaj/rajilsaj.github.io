@@ -55,7 +55,7 @@ const programs = [
     years: 2.5,
     length: 'Associate, 5 semesters',
     pay: 84350,
-    cost: 10714,
+    cost: 10713.93,
     costNote: '',
     note: 'Most job openings. Can climb to BSN, nurse practitioner or CRNA.',
     video: { id: 'x4Y_2fpET0U', title: 'Registered Nurses Career Video' },
@@ -100,7 +100,7 @@ const programs = [
     years: 2.5,
     length: 'Associate, 5 semesters',
     pay: 74450,
-    cost: 6315,
+    cost: 6314.51,
     costNote: '',
     note: 'Can add CT, MRI or mammography certificates later for more pay.',
     video: { id: 'AGuNYs0Ce9Q', title: 'Career Close-Up: Radiologic Technologist' },
@@ -133,7 +133,7 @@ const programs = [
     years: 1,
     length: 'Diploma, 1 year',
     pay: 63270,
-    cost: 7057,
+    cost: 7057.04,
     costNote: '',
     note: 'Fastest route to a nursing license; can bridge to RN later.',
     video: { id: 'MrsxxnqKZuI', title: 'What is a Licensed Practical Nurse' },
@@ -142,7 +142,31 @@ const programs = [
   },
 ]
 
-const usd = (n: number) => '$' + n.toLocaleString('en-US')
+const usd = (n: number) =>
+  '$' +
+  n.toLocaleString('en-US', {
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
+
+const sources = [
+  {
+    label:
+      'U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics, North Carolina',
+    url: 'https://www.bls.gov/oes/current/oes_nc.htm',
+    what: 'yearly pay',
+  },
+  {
+    label: 'Fayetteville Technical Community College, healthcare programs',
+    url: 'https://www.faytechcc.edu/academics/healthcare-programs/',
+    what: 'in-state program costs and program length',
+  },
+  {
+    label: 'FTCC Radiography program costs (PDF)',
+    url: 'https://www2.faytechcc.edu/healthcare-programs/Radiography_Program_Costs.pdf',
+    what: 'example of the cost sheet each program publishes',
+  },
+]
 ---
 
 <!doctype html>
@@ -167,9 +191,10 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
         <p>
           Yearly gross pay in North Carolina against time in school. <span
             class="pth-how-hover"
-            >Rest on a dot and a short video about that field starts playing.</span
+            >Rest on a dot and a short video about that field starts playing. Click once
+            anywhere to hear it.</span
           ><span class="pth-how-touch"
-            >Tap a dot to open a short video about that field.</span
+            >Tap a dot to play a short video about that field, with sound.</span
           >
         </p>
       </header>
@@ -183,6 +208,28 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
         </button>
         <button type="button" class="pth-chip" data-filter="other" aria-pressed="false">
           <span class="pth-swatch pth-purple"></span>Other fields
+        </button>
+        <button
+          type="button"
+          class="pth-chip pth-sound"
+          id="pth-sound"
+          aria-pressed="true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 9v6h4l5 4V5L8 9H4z"></path>
+            <path class="pth-wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"
+            ></path>
+            <path class="pth-mute" d="M17 9l5 6M22 9l-5 6"></path>
+          </svg>
+          <span id="pth-sound-text">Sound</span>
         </button>
         <button type="button" class="pth-chip pth-replay" id="pth-replay">Replay</button>
       </div>
@@ -228,7 +275,7 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
               <th>Program</th>
               <th class="pth-col-len">Length</th>
               <th>Pay a year</th>
-              <th>Cost</th>
+              <th>In-state cost</th>
             </tr>
           </thead>
           <tbody>
@@ -264,11 +311,43 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
           workers earn more and half earn less.
         </p>
         <p>
-          Program costs are estimated in-state totals published by Fayetteville Technical
-          Community College, except the bachelor's nursing cost, which is a general US
-          estimate. The pay axis starts at $50,000, not zero. Videos belong to their
-          YouTube channels.
+          Cost is the estimated total for an in-state (North Carolina resident) student,
+          as published by Fayetteville Technical Community College: tuition, fees, books,
+          uniforms and supplies. Out-of-state students pay more. The bachelor's nursing
+          cost is a general US estimate, not an FTCC figure. The pay axis starts at
+          $50,000, not zero.
         </p>
+        <h2>Sources</h2>
+        <ul class="pth-sources">
+          {
+            sources.map((r) => (
+              <li>
+                <a href={r.url} target="_blank" rel="noopener noreferrer">
+                  {r.label}
+                </a>
+                <span> ({r.what})</span>
+              </li>
+            ))
+          }
+        </ul>
+        <h2>Videos</h2>
+        <ul class="pth-sources">
+          {
+            programs.map((p) => (
+              <li>
+                {p.name}:{' '}
+                <a
+                  href={'https://www.youtube.com/watch?v=' + p.video.id}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {p.video.title}
+                </a>
+                <span> (YouTube)</span>
+              </li>
+            ))
+          }
+        </ul>
       </div>
     </main>
   </body>
@@ -746,6 +825,60 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
   .pth-notes p {
     margin: 0 0 0.6rem;
   }
+  .pth-notes h2 {
+    margin: 1.1rem 0 0.4rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pth-sources {
+    margin: 0;
+    padding-left: 1.1rem;
+  }
+  .pth-sources li {
+    margin: 0 0 0.3rem;
+    overflow-wrap: anywhere;
+  }
+  .pth-sources a {
+    color: var(--muted);
+    text-underline-offset: 2px;
+  }
+  .pth-sources a:hover,
+  .pth-sources a:focus-visible {
+    color: var(--ink);
+  }
+  .pth-sound {
+    margin-left: auto;
+  }
+  .pth-sound + .pth-replay {
+    margin-left: 0;
+  }
+  .pth-sound svg {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+  }
+  .pth-sound.is-ready {
+    color: var(--ink);
+    border-color: var(--teal-soft);
+  }
+  .pth-sound.is-wait {
+    color: var(--ink);
+    border-color: #ef9f27;
+    animation: pth-nudge 1.6s ease-in-out infinite;
+  }
+  @keyframes pth-nudge {
+    50% {
+      box-shadow: 0 0 0 5px rgba(239, 159, 39, 0.18);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pth-sound.is-wait {
+      animation: none;
+    }
+  }
   @media (max-width: 560px) {
     .pth-col-len {
       display: none;
@@ -959,8 +1092,7 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
             usd(p.pay) +
             ' a year, ' +
             p.length +
-            ', program cost ' +
-            (p.costNote ? 'about ' : '') +
+            (p.costNote ? ', program cost about ' : ', in-state program cost ') +
             usd(p.cost) +
             '. Opens a video about this field.',
         })
@@ -988,8 +1120,8 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
             compact
               ? usd(p.pay)
               : usd(p.pay) +
-                  ' a year · cost ' +
-                  (p.costNote ? 'about ' : '') +
+                  ' a year · ' +
+                  (p.costNote ? 'cost about ' : 'in-state cost ') +
                   usd(p.cost),
           ),
         )
@@ -1066,35 +1198,110 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
       cap.className = 'pth-vtitle'
       cap.textContent = p.video.title
       btn.addEventListener('click', function () {
-        startVideo(p, false)
+        startVideo(p)
       })
       videoBox.appendChild(img)
       videoBox.appendChild(btn)
       videoBox.appendChild(cap)
       clearTimeout(dwellTimer)
       if (dwell && !reduceMotion) {
-        // Rest on the dot: the ring fills, then the video starts on its own, muted.
+        // Rest on the dot: the ring fills, then the video starts on its own (with sound once the page has had one click).
         btn.classList.add('is-dwell')
         dwellTimer = setTimeout(function () {
-          if (openId === p.id) startVideo(p, true)
+          if (openId === p.id) startVideo(p)
         }, 1150)
       }
     }
 
-    function startVideo(p, muted) {
+    // ---------- Sound ----------
+    // Browsers only let a video start with sound after the visitor has clicked, tapped or
+    // pressed a key on the page once. Until then videos start muted and the Sound chip asks
+    // for that one click; after it, every video starts with sound.
+    var wantSound = true
+    var gesture = false
+    var soundBtn = document.getElementById('pth-sound')
+    var soundText = document.getElementById('pth-sound-text')
+    function canSound() {
+      return gesture
+    }
+    function ytCommand(func, args) {
+      var f = videoBox.querySelector('iframe')
+      if (!f || !f.contentWindow) return
+      f.contentWindow.postMessage(
+        JSON.stringify({ event: 'command', func: func, args: args || [] }),
+        'https://www.youtube-nocookie.com',
+      )
+    }
+    function paintSound() {
+      if (!soundBtn) return
+      var ready = wantSound && canSound()
+      var wait = wantSound && !canSound()
+      soundBtn.classList.toggle('is-ready', ready)
+      soundBtn.classList.toggle('is-wait', wait)
+      soundBtn.setAttribute('aria-pressed', wantSound ? 'true' : 'false')
+      soundBtn.querySelector('.pth-wave').style.display = wantSound ? '' : 'none'
+      soundBtn.querySelector('.pth-mute').style.display = wantSound ? 'none' : ''
+      soundText.textContent = wait
+        ? isSheet()
+          ? 'Tap for sound'
+          : 'Click for sound'
+        : wantSound
+          ? 'Sound on'
+          : 'Sound off'
+    }
+    function applySound() {
+      // reach a video that is already playing
+      if (wantSound && canSound()) {
+        ytCommand('unMute')
+        ytCommand('setVolume', [100])
+      } else ytCommand('mute')
+      paintSound()
+    }
+    var unlockClick = false
+    function firstGesture(e) {
+      if (gesture) return
+      gesture = true
+      // if that first click lands on the Sound chip it only unlocks sound, it must not switch it off
+      unlockClick = !!(soundBtn && e && soundBtn.contains(e.target))
+      applySound()
+    }
+    document.addEventListener('pointerdown', firstGesture, true)
+    document.addEventListener('keydown', firstGesture, true)
+    if (soundBtn)
+      soundBtn.addEventListener('click', function () {
+        if (unlockClick) unlockClick = false
+        else wantSound = !wantSound
+        gesture = true
+        applySound()
+      })
+
+    function startVideo(p) {
       clearTimeout(dwellTimer)
       videoBox.innerHTML = ''
+      var muted = !(wantSound && canSound())
       var f = document.createElement('iframe')
       f.src =
         'https://www.youtube-nocookie.com/embed/' +
         p.video.id +
-        '?autoplay=1&playsinline=1&rel=0&mute=' +
+        '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' +
+        encodeURIComponent(location.origin) +
+        '&mute=' +
         (muted ? '1' : '0')
       f.title = p.video.title
       f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
       f.setAttribute('allowfullscreen', '')
       f.referrerPolicy = 'strict-origin-when-cross-origin'
+      // the player only accepts commands after it has been greeted
+      f.addEventListener('load', function () {
+        if (!f.contentWindow) return
+        f.contentWindow.postMessage(
+          JSON.stringify({ event: 'listening', id: 'pth', channel: 'widget' }),
+          'https://www.youtube-nocookie.com',
+        )
+        applySound()
+      })
       videoBox.appendChild(f)
+      paintSound()
     }
 
     function fill(p) {
@@ -1109,9 +1316,9 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
         ['Gross pay a year', usd(p.pay), 'NC median'],
         ['Time in school', p.length, ''],
         [
-          'Program cost',
+          p.costNote ? 'Program cost' : 'Cost, in-state student',
           (p.costNote ? 'about ' : '') + usd(p.cost),
-          p.costNote || share + '% of one year of pay',
+          p.costNote || 'FTCC estimate · ' + share + '% of one year of pay',
         ],
       ].forEach(function (f) {
         var d = document.createElement('div')
@@ -1217,7 +1424,8 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
       node.addEventListener('click', function () {
         if (openId === id && pinned) return close()
         if (openId !== id) close()
-        open(id, { pin: true, dwell: !isSheet() })
+        open(id, { pin: true, dwell: false })
+        startVideo(byId(id))
       })
       node.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -1254,6 +1462,7 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
         if (openId === id && pinned) return close()
         if (openId !== id) close()
         open(id, { pin: true, dwell: false })
+        startVideo(byId(id))
         if (!isSheet())
           stage.scrollIntoView({
             behavior: reduceMotion ? 'auto' : 'smooth',
@@ -1302,5 +1511,6 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US')
     })
 
     render()
+    paintSound()
   })()
 </script>
