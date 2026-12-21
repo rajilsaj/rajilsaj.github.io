@@ -46,6 +46,7 @@ export const UI = {
     all: '← Tous les projets',
     edit: '✎ Modifier cette page',
     editNotion: '✎ Modifier dans Notion',
+    newSection: 'Nouvelle section',
     locale: 'fr-FR',
   },
   en: {
@@ -64,6 +65,7 @@ export const UI = {
     all: '← All projects',
     edit: '✎ Edit this page',
     editNotion: '✎ Edit in Notion',
+    newSection: 'New section',
     locale: 'en-US',
   },
 } as const

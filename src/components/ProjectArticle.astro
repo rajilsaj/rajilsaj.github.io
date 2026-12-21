@@ -23,6 +23,10 @@ const { Content, headings } = await render(entry)
 // Sommaire / Tree = the biggest headings of the text (whatever level they are)
 const top = Math.min(...headings.map((h) => h.depth), 6)
 const sections = headings.filter((h) => h.depth === top)
+// sections added recently in Notion get an orange dot
+const norm = (t: string) => t.replace(/[‘’ʼ]/g, "'").replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
+const fresh = new Set((entry.data.newSections ?? []).map(norm))
+const isNew = (t: string) => fresh.has(norm(t))
 const words = (entry.body ?? '').split(/\s+/).filter(Boolean).length
 const minutes = Math.max(1, Math.round(words / 200))
 const published = entry.data.published.toLocaleDateString(t.locale, {
@@ -96,10 +100,11 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
         <ol class="tree" id="tree">
           {
             sections.map((h) => (
-              <li>
+              <li class:list={[{ fresh: isNew(h.text) }]}>
                 <span aria-hidden="true">└</span>
                 <a href={`#${h.slug}`} data-target={h.slug}>
                   {h.text}
+                  {isNew(h.text) && <i class="dot" title={t.newSection} aria-label={t.newSection} />}
                 </a>
               </li>
             ))
@@ -677,6 +682,19 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
   .share a:hover,
   .share button:hover {
     color: var(--white);
+  }
+  .tree .fresh a {
+    color: #e8956f;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 0.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgb(217 119 87 / 0.2);
+    vertical-align: middle;
   }
   .tree a:global(.on) {
     color: var(--white);

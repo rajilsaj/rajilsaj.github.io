@@ -19,6 +19,7 @@ import { NotionToMarkdown } from 'notion-to-md'
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const CONFIG = path.join(ROOT, 'src/data/notion-pages.json')
 const IMG_DIR = path.join(ROOT, 'public/notion')
+const NEW_DAYS = 14 // a section counts as new for two weeks
 
 /** Notion page link or ID → 32-character page ID */
 export function pageId(link) {
@@ -84,7 +85,24 @@ export async function pageToMarkdown(notion, id) {
   const body = shiftHeadings(n2m.toMarkdownString(blocks).parent ?? '')
     .replace(/^(#{1,6} )(.*)$/gm, (_, h, t) => h + t.replace(/\*\*|__/g, '').replace(/(^|\s)[*_](\S[^*_]*\S)[*_](?=\s|$)/g, '$1$2').trim())
     .trim()
-  return { title, dek, body, edited: page.last_edited_time }
+  // Sections added recently: headings created more than a day after the page itself,
+  // in the last NEW_DAYS days. They get an orange dot in the Sommaire.
+  const newSections = []
+  const pageBorn = Date.parse(page.created_time)
+  const cutoff = Date.now() - NEW_DAYS * 86400000
+  let cursor
+  do {
+    const res = await notion.blocks.children.list({ block_id: id, start_cursor: cursor, page_size: 100 })
+    for (const b of res.results) {
+      if (!/^heading_[123]$/.test(b.type)) continue
+      const born = Date.parse(b.created_time)
+      const text = (b[b.type].rich_text ?? []).map((t) => t.plain_text).join('').trim()
+      if (text && born > pageBorn + 86400000 && born > cutoff) newSections.push(text)
+    }
+    cursor = res.has_more ? res.next_cursor : undefined
+  } while (cursor)
+
+  return { title, dek, body, newSections, edited: page.last_edited_time }
 }
 
 async function main() {
@@ -102,7 +120,7 @@ async function main() {
       if (!id) continue
       const file = path.join(ROOT, 'src/content/projects', lang, `${slug}.md`)
       try {
-        const { title, dek, body } = await pageToMarkdown(notion, id)
+        const { title, dek, body, newSections } = await pageToMarkdown(notion, id)
         let front = 'title: ""\ndek: ""\ncategory: ""\nauthor: Rajil Vembe\npublished: ' + new Date().toISOString().slice(0, 10)
         try {
           const old = await fs.readFile(file, 'utf8')
@@ -110,10 +128,12 @@ async function main() {
         } catch {}
         if (title) front = front.replace(/^title:.*$/m, `title: ${yaml(title)}`)
         if (dek) front = front.replace(/^dek:.*$/m, `dek: ${yaml(dek)}`)
-        front = front.replace(/^notion:.*\n?/m, '') + `\nnotion: ${yaml(id)}`
+        front = front.replace(/^notion:.*\n?/m, '').replace(/^newSections:.*\n?/m, '').trimEnd() + `\nnotion: ${yaml(id)}`
+        if (newSections.length) front += `\nnewSections: ${JSON.stringify(newSections)}`
         await fs.mkdir(path.dirname(file), { recursive: true })
         await fs.writeFile(file, `---\n${front}\n---\n\n${body}\n`)
         const secs = [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim())
+        if (newSections.length) console.log(`[notion] new sections: ${newSections.join(' | ')}`)
         console.log(`[notion] ${slug} (${lang}) ← Notion page ${id} — title: ${title || '(none)'} — ${body.split(/\s+/).length} words — sections (${secs.length}): ${secs.join(' | ') || 'none (add headings in Notion)'}`)
       } catch (err) {
         console.warn(`[notion] ${slug} (${lang}): could not read Notion page ${id} — keeping the Markdown file. ${err.message}`)

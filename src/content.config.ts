@@ -61,6 +61,7 @@ const projectPagesCollection = defineCollection({
     author: z.string().default('Rajil Vembe'),
     published: z.coerce.date(),
     notion: z.string().optional(), // set when the text comes from a Notion page
+    newSections: z.array(z.string()).optional(), // recently added sections (orange dot in the Sommaire)
   }),
 })
 
