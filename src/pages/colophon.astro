@@ -1,0 +1,268 @@
+---
+// rajil.me/colophon — how this site is made: tools, template, design and influences.
+// Keep it true: when a tool changes in package.json or the deploy workflow, change it here too.
+import '@fontsource-variable/inter'
+import PlainLayout from '~/layouts/PlainLayout.astro'
+import siteConfig from '~/site.config'
+
+const updated = 'December 2026'
+const themeCount = siteConfig.themes.include.length
+
+const toc = [
+  { id: 'ethos', label: 'Ethos' },
+  { id: 'under-the-hood', label: 'Under the Hood' },
+  { id: 'design', label: 'Design and Influences' },
+  { id: 'advice', label: 'Advice' },
+]
+
+const light = [
+  { name: 'Background', hex: '#fbf7f0' },
+  { name: 'Lines', hex: '#e9e1d4' },
+  { name: 'Quiet text', hex: '#8a7f73' },
+  { name: 'Ink', hex: '#2b2622' },
+]
+const dark = [
+  { name: 'Background', hex: '#141413' },
+  { name: 'Cards', hex: '#1d1d1b' },
+  { name: 'Quiet text', hex: '#a3a29b' },
+  { name: 'Ink', hex: '#f5f4ef' },
+]
+---
+
+<PlainLayout
+  title="How this site is made · Rajil Vembe"
+  description="The colophon of rajil.me: the template, tools, hosting, design and influences behind the site."
+>
+  <main class="col">
+    <nav class="top" aria-label="Breadcrumb"><a href="/">← rajil.me</a></nav>
+
+    <header>
+      <h1>How this site is made</h1>
+      <p class="date">{updated}</p>
+    </header>
+
+    <details class="toc">
+      <summary>Table of Contents</summary>
+      <ol>
+        {toc.map((s) => <li><a href={`#${s.id}`}>{s.label}</a></li>)}
+      </ol>
+    </details>
+
+    <section aria-labelledby="ethos">
+      <h2 id="ethos">Ethos</h2>
+      <p>
+        This site is a kitchen, and the <a href="/">home page</a> says so: something is always
+        cooking. It started as a blog built on a ready-made template. Pages were added
+        when there was a use for them: a <a href="/run">running log</a>, a
+        <a href="/projects">projects shelf</a>, a <a href="/path">graph comparing career paths</a>.
+      </p>
+      <p>
+        Each page can look the way its subject needs. The blog keeps the template’s design;
+        the others are often one file with their own layout.
+      </p>
+    </section>
+
+    <section aria-labelledby="under-the-hood">
+      <h2 id="under-the-hood">Under the Hood</h2>
+      <p>
+        It’s a static site: HTML, CSS and JavaScript, put together by
+        <a href="https://astro.build/">Astro</a> and written in TypeScript. The template is
+        <a href="https://multiterm.stelclementine.com">MultiTerm</a> by Stel Clementine, an
+        open-source Astro blog theme (<a href="https://github.com/stelcodes/multiterm-astro">code</a>,
+        MIT license).
+      </p>
+      <ul>
+        <li>
+          <strong>Hosting:</strong> a <a href="https://www.hetzner.com/">Hetzner</a> server, with
+          <a href="https://caddyserver.com/">Caddy</a> serving the files and handling HTTPS. The
+          site used to live on GitHub Pages.
+        </li>
+        <li>
+          <strong>Deploys:</strong> the code is on
+          <a href="https://github.com/rajilsaj/rajilsaj.github.io">GitHub</a>. Every push to the
+          main branch makes <a href="https://github.com/features/actions">GitHub Actions</a> build
+          the site and copy it to the server.
+        </li>
+        <li>
+          <strong>Styling:</strong> <a href="https://tailwindcss.com/">Tailwind CSS</a> on the blog,
+          plain CSS on the custom pages.
+        </li>
+        <li>
+          <strong>Writing:</strong> posts are Markdown files. Some project pages are written in
+          <a href="https://www.notion.com/">Notion</a>, and a script pulls the text in when the
+          site is rebuilt.
+        </li>
+        <li>
+          <strong>Search:</strong> <a href="https://pagefind.app/">Pagefind</a>, which runs in the
+          browser with no search server.
+        </li>
+        <li>
+          <strong>Comments:</strong> <a href="https://giscus.app/">Giscus</a>, backed by GitHub
+          Discussions.
+        </li>
+        <li>
+          <strong>Code and math in posts:</strong>
+          <a href="https://expressive-code.com/">Expressive Code</a> and
+          <a href="https://katex.org/">KaTeX</a>.
+        </li>
+        <li>
+          <strong>Social cards:</strong> preview images are drawn during the build with
+          <a href="https://github.com/vercel/satori">Satori</a>.
+        </li>
+        <li>
+          <strong>Small backends:</strong> where a page has to save something,
+          <a href="https://developers.google.com/apps-script">Google Apps Script</a> does the job.
+        </li>
+      </ul>
+      <p>How a change gets here:</p>
+      <ol>
+        <li>Edit a file, or the Notion page.</li>
+        <li>Push to GitHub. Notion edits are picked up by a scheduled rebuild instead.</li>
+        <li>GitHub Actions builds every page and sends the result to the server.</li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="design">
+      <h2 id="design">Design and Influences</h2>
+      <ul>
+        <li>
+          <strong>Fonts:</strong> <a href="https://rsms.me/inter/">Inter</a> for reading and
+          <a href="https://www.jetbrains.com/lp/mono/">JetBrains Mono</a> for code.
+        </li>
+        <li>
+          <strong>Colours:</strong> warm cream for light pages, near-black for long reads and graphs.
+          <span class="swatches">
+            {[light, dark].map((set, i) => (
+              <span class="set" role="img" aria-label={`${i ? 'Dark' : 'Light'} palette: ${set.map((c) => `${c.name} ${c.hex}`).join(', ')}`}>
+                {set.map((c) => <span class="sw" style={`background:${c.hex}`} title={`${c.name} ${c.hex}`} />)}
+              </span>
+            ))}
+          </span>
+        </li>
+        <li>
+          <strong>Blog themes:</strong> the blog opens in a paper-like black and white, and readers
+          can switch between {themeCount} colour themes from the header.
+        </li>
+        <li>
+          <strong>Home:</strong> a bowl of noodles, drawn as an SVG. Its eyes follow your mouse, and
+          look around on their own when you stop.
+        </li>
+        <li>
+          <strong>Favicon:</strong> my initials, VRS. The colours flip with your light or dark mode.
+          <img src="/favicon.svg" alt="VRS favicon" width="20" height="20" />
+        </li>
+        <li>
+          <strong>Projects:</strong> the <a href="/projects">projects page</a> is laid out like an
+          app store, with one icon per kind of project.
+        </li>
+        <li>
+          <strong>Career paths:</strong> the <a href="/path">graph</a> is an SVG drawn with plain
+          JavaScript, with no chart library.
+        </li>
+        <li>
+          <strong>This page:</strong> the idea and the sections come from
+          <a href="https://kevindeyoungster.com/colophon">Kevin de Youngster’s colophon</a>.
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="advice">
+      <h2 id="advice">Advice</h2>
+      <p>
+        Start from a template whose code you can read, and publish before it’s finished. Make
+        publishing one step, so that fixing a typo never feels like work. Then add a page only
+        when you have something to put on it.
+      </p>
+      <p>A site can stay on the stove for a long time. Serve it anyway.</p>
+    </section>
+  </main>
+</PlainLayout>
+
+<style>
+  .col {
+    width: min(100%, 680px);
+    margin: 0 auto;
+    padding: 1.25rem 1.1rem 2rem;
+    font-family: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+  .top a {
+    font-size: 0.875rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .top a:hover {
+    color: var(--ink);
+  }
+  h1 {
+    margin: 2.5rem 0 0;
+    font-size: clamp(1.8rem, 6vw, 2.5rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+  .date {
+    margin: 0.6rem 0 1.25rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.6rem 1rem;
+    font-size: 0.925rem;
+  }
+  .toc summary {
+    cursor: pointer;
+  }
+  .toc ol {
+    margin: 0.4rem 0 0.2rem;
+  }
+  h2 {
+    margin: 2.4rem 0 0.6rem;
+    font-size: 1.4rem;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    scroll-margin-top: 1rem;
+  }
+  p {
+    margin: 0 0 1rem;
+  }
+  ul,
+  ol {
+    margin: 0 0 1.1rem;
+    padding-left: 1.3rem;
+  }
+  li {
+    margin-bottom: 0.45rem;
+  }
+  .col a {
+    text-decoration-color: #d9a273;
+    text-underline-offset: 3px;
+  }
+  section a:hover {
+    text-decoration-thickness: 2px;
+  }
+  .swatches {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    vertical-align: middle;
+    margin-left: 0.25rem;
+  }
+  .set {
+    display: inline-flex;
+    border: 1px solid var(--faint);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .sw {
+    width: 1.4rem;
+    height: 1.1rem;
+  }
+  li img {
+    vertical-align: -4px;
+    margin-left: 0.2rem;
+  }
+</style>
