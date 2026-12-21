@@ -8,6 +8,7 @@ import '@fontsource-variable/inter'
 import { render, type CollectionEntry } from 'astro:content'
 import siteConfig from '~/site.config'
 import { UI, type Lang } from '~/data/projectPages'
+import { projects } from '~/data/projects'
 
 interface Props {
   entry: CollectionEntry<'projectPages'>
@@ -17,6 +18,7 @@ interface Props {
 }
 const { entry, slug, lang, langs } = Astro.props
 const t = UI[lang]
+const logo = projects.find((p) => p.slug === slug)?.logo
 const here = langs.find((l) => l.lang === lang)?.url ?? `/projects/${slug}`
 const soon = lang === 'fr' ? 'Bientôt disponible' : 'Coming soon'
 const { Content, headings } = await render(entry)
@@ -70,16 +72,22 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
     }
   </nav>
   <header class="hero" id="hero">
-    <div class="icon" aria-hidden="true">
-      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
-        <g fill="#141413">
-          <rect x="7" y="2" width="2" height="2" /><rect x="7" y="4" width="2" height="2" />
-          <rect x="6" y="6" width="4" height="4" /><rect x="2" y="7" width="4" height="2" />
-          <rect x="10" y="7" width="4" height="2" /><rect x="7" y="10" width="2" height="4" />
-          <rect x="12" y="2" width="1" height="3" /><rect x="11" y="3" width="3" height="1" />
-        </g>
-      </svg>
-    </div>
+    {
+      logo ? (
+        <img class="logo" src={logo} alt={entry.data.title} width="768" height="237" />
+      ) : (
+      <div class="icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <g fill="#141413">
+            <rect x="7" y="2" width="2" height="2" /><rect x="7" y="4" width="2" height="2" />
+            <rect x="6" y="6" width="4" height="4" /><rect x="2" y="7" width="4" height="2" />
+            <rect x="10" y="7" width="4" height="2" /><rect x="7" y="10" width="2" height="4" />
+            <rect x="12" y="2" width="1" height="3" /><rect x="11" y="3" width="3" height="1" />
+          </g>
+        </svg>
+      </div>
+      )
+    }
     <h1 data-field="title">{entry.data.title}</h1>
     <p class="dek" data-field="dek">{entry.data.dek}</p>
     <dl class="meta">
@@ -560,6 +568,13 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
     place-items: center;
     margin-bottom: 2.25rem;
   }
+  .logo {
+    display: block;
+    height: 100px;
+    width: auto;
+    max-width: 100%;
+    margin-bottom: 2.25rem;
+  }
   .icon svg {
     width: 64px;
     height: 64px;
@@ -898,6 +913,10 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
     .icon {
       width: 72px;
       height: 72px;
+      margin-bottom: 1.5rem;
+    }
+    .logo {
+      height: 64px;
       margin-bottom: 1.5rem;
     }
     .icon svg {

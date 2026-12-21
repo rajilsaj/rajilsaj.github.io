@@ -24,6 +24,7 @@ export interface Project {
   stack?: string[]
   status?: 'Live' | 'In progress' | 'Prototype' | 'Archived'
   year?: number
+  logo?: string // image in public/, shown at the top of the project page instead of the orange icon
   links?: { label: string; url: string }[]
   demo?: boolean // true = placeholder project
   lang?: 'fr' | 'en' // language the project page opens in (default 'en'); the other one is one click away
@@ -91,6 +92,7 @@ export const projects: Project[] = [
     lang: 'fr',
     languages: ['fr'], // English greyed out for now — add 'en' when it is ready
     name: 'IA Lab',
+    logo: '/logos/ia-lab.png',
     type: 'ai',
     tagline: 'AI training lab for young people in Brazzaville',
     description: 'A hands-on AI training program run with Fondation BantuHub.',
