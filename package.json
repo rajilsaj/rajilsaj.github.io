@@ -4,7 +4,7 @@
   "type": "module",
   "version": "1.0.0",
   "scripts": {
-    "prebuild": "node scripts/notion-sync.mjs",
+    "prebuild": "node scripts/notion-sync.mjs && node scripts/run-sync.mjs",
     "dev": "astro dev",
     "build": "astro build",
     "postbuild": "pagefind --site dist",
