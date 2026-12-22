@@ -4,6 +4,8 @@
  * Add entries in any order — the page sorts by date.
  */
 
+import { receivedRuns, receivedActivities } from './run-inbox'
+
 /** Day 0 of the challenge (restarted from zero). */
 export const CHALLENGE_START = '2026-09-29'
 
@@ -53,7 +55,7 @@ export type Run = {
 export const HR_ZONES = ['<132', '133–145', '146–157', '158–170', '171+']
 
 /** One entry per run. Values are copied from the Apple Fitness workout summary. */
-export const runs: Run[] = [
+const loggedRuns: Run[] = [
   {
     date: '2026-09-29',
     time: '5:36 AM – 6:53 AM',
@@ -741,7 +743,7 @@ export type Activity = {
   notes?: string
 }
 
-export const activities: Activity[] = [
+const loggedActivities: Activity[] = [
   {
     kind: 'bike',
     date: '2026-10-12',
@@ -830,6 +832,10 @@ export const activities: Activity[] = [
 
 /** Weight log. One entry per weigh-in (run days or rest days). Weight in pounds. */
 export type Weight = { date: string; lb: number }
+
+/** Hand-written entries plus the workouts received from the phone (see run-inbox.ts). */
+export const runs: Run[] = [...loggedRuns, ...receivedRuns(loggedRuns)]
+export const activities: Activity[] = [...loggedActivities, ...receivedActivities(loggedActivities)]
 
 export const weights: Weight[] = [
   { date: '2026-10-21', lb: 146.6 },
