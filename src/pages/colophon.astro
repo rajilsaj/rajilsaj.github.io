@@ -10,9 +10,26 @@ const themeCount = siteConfig.themes.include.length
 
 const toc = [
   { id: 'ethos', label: 'Ethos' },
+  { id: 'pages', label: 'Pages' },
   { id: 'under-the-hood', label: 'Under the Hood' },
   { id: 'design', label: 'Design and Influences' },
   { id: 'advice', label: 'Advice' },
+]
+
+// Every public address on the site. Pages marked noindex (private pages, client demos) are left out on purpose.
+const pages = [
+  { path: '/posts', what: 'the blog' },
+  { path: '/projects', what: 'the projects shelf' },
+  { path: '/ialab', what: 'IA Lab, the tools for the AI training in Brazzaville' },
+  { path: '/run', what: 'the running log, day by day' },
+  { path: '/path', what: 'career paths: pay against time in school' },
+  { path: '/tree', what: 'a tree of ways to earn income online' },
+  { path: '/reading', what: 'the books I have read' },
+  { path: '/kprep', what: 'a study tracker for the Kaplan nursing admission test' },
+  { path: '/test', what: 'Chronotype Lab: which sleeper are you?' },
+  { path: '/about', what: 'about me' },
+  { path: '/contact', what: 'ways to reach me' },
+  { path: '/rss.xml', what: 'the blog feed' },
 ]
 
 const light = [
@@ -60,6 +77,21 @@ const dark = [
         Each page can look the way its subject needs. The blog keeps the template’s design;
         the others are often one file with their own layout.
       </p>
+    </section>
+
+    <section aria-labelledby="pages">
+      <h2 id="pages">Pages</h2>
+      <p>Everything on the stove right now:</p>
+      <ul class="pages">
+        {
+          pages.map((pg) => (
+            <li>
+              <a href={pg.path}>rajil.me{pg.path}</a>
+              <span>{pg.what}</span>
+            </li>
+          ))
+        }
+      </ul>
     </section>
 
     <section aria-labelledby="under-the-hood">
@@ -243,6 +275,25 @@ const dark = [
   }
   section a:hover {
     text-decoration-thickness: 2px;
+  }
+  .pages {
+    list-style: none;
+    padding-left: 0;
+  }
+  .pages li {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
+    align-items: baseline;
+  }
+  .pages a {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  .pages span {
+    color: var(--muted);
+    font-size: 0.925rem;
   }
   .swatches {
     display: inline-flex;
