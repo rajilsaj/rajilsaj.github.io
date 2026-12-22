@@ -329,56 +329,10 @@ const sources = [
         </table>
       </div>
 
-      <div class="pth-notes">
-        <p>
-          Pay is the North Carolina median for each occupation, May 2025 (U.S. Bureau of
-          Labor Statistics). It is gross base pay, before taxes, without overtime. Half of
-          workers earn more and half earn less.
-        </p>
-        <p>
-          Cost is the estimated total for an in-state (North Carolina resident) student,
-          as published by Fayetteville Technical Community College: tuition, fees, books,
-          uniforms and supplies. Out-of-state students pay more. The bachelor's nursing
-          cost is a general US estimate, not an FTCC figure. The pay axis starts at
-          $50,000, not zero.
-        </p>
-        <p>
-          Truck driving pay is for heavy and tractor-trailer drivers. The CDL cost is
-          FTCC's listed total, effective September 6, 2024, including DMV permit and
-          license fees; medical exam and drug screen prices vary.
-        </p>
-        <h2>Sources</h2>
-        <ul class="pth-sources">
-          {
-            sources.map((r) => (
-              <li>
-                <a href={r.url} target="_blank" rel="noopener noreferrer">
-                  {r.label}
-                </a>
-                <span> ({r.what})</span>
-              </li>
-            ))
-          }
-        </ul>
-        <h2>Videos</h2>
-        <ul class="pth-sources">
-          {
-            programs.map((p) => (
-              <li>
-                {p.name}:{' '}
-                <a
-                  href={'https://www.youtube.com/watch?v=' + p.video.id}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {p.video.title}
-                </a>
-                <span> (YouTube)</span>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
+      <p class="pth-notes">
+        Median gross pay in North Carolina, May 2025. In-state cost at FTCC (the
+        bachelor's is a US estimate, marked ~). The pay axis starts at $50,000.
+      </p>
     </main>
   </body>
 </html>
