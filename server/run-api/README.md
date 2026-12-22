@@ -92,3 +92,50 @@ and the received copy steps aside.
 
 The names of the workout details differ a little between iOS versions. Step 7 is there
 so you can see at once if a value did not come through.
+
+## More details a workout can carry
+
+Besides the fields above, the API accepts:
+
+| Field | Example | Notes |
+| --- | --- | --- |
+| `effort` | `6` | 1 to 10 |
+| `notes` | `Easy laps downtown.` | up to 600 characters |
+| `location` | `Fayetteville` | defaults to `RUN_API_PLACE` |
+| `steps` | `13800` | steps taken during the workout; becomes steps per minute |
+| `elevationFt` or `elevationM` | `434` | |
+| `tempF` or `tempC`, `humidityPct` | `33`, `97` | looked up when left out (see below) |
+| `hrSamples` | one heart rate per line | becomes the time in zones 1 to 5 |
+| `hrTimes` | one date per line, same order | makes the zones exact, adds heart rate to each split |
+| `distSamples`, `distTimes` | one distance and one date per line | become the mile splits |
+
+Sending a workout again keeps the details the new copy leaves out.
+
+What the API works out itself:
+
+- **Weather.** With no temperature sent, it asks [Open-Meteo](https://open-meteo.com) for
+  the temperature and humidity at the hour the workout started, at `RUN_API_LAT` /
+  `RUN_API_LON` (or the `lat` / `lon` sent with the workout). Works for the last 90 days.
+- **Heart-rate zones.** From `hrSamples`, with the limits in `RUN_API_ZONES`
+  (default `132,145,157,170`, the same zones as the page).
+- **Mile splits.** From `distSamples` and `distTimes`. The samples are scaled to add up
+  to the workout distance, so their unit does not matter.
+- **Cadence.** From `steps` and the workout time.
+
+The place defaults (`RUN_API_PLACE`, `RUN_API_LAT`, `RUN_API_LON`) live in
+`/etc/rajil-run-api.env`; restart with `systemctl restart rajil-run-api` after a change.
+
+## When Caddy runs in Docker (this server)
+
+Caddy is the container `n8n-caddy-1`, with its config in `/opt/n8n/Caddyfile`. A
+container cannot reach `127.0.0.1` on the host, so the API listens on the Docker
+network's gateway (`RUN_API_HOST=172.18.0.1` in `/etc/rajil-run-api.env`), the firewall
+lets the containers in (`ufw allow from 172.18.0.0/16 to any port 8788 proto tcp`), and
+the Caddy line is `reverse_proxy /api/run/* 172.18.0.1:8788`. Reload with:
+
+```bash
+docker exec n8n-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+Edit the Caddyfile in place, not with `sed -i`: Docker mounts that single file, and a
+replaced file is not seen by the container.
