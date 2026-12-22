@@ -59,16 +59,22 @@ systemctl daemon-reload
 systemctl enable --quiet rajil-run-api
 systemctl restart rajil-run-api
 sleep 1
-curl -fsS http://127.0.0.1:8788/api/run/health && echo "  <- the API is running"
+# the address the API listens on (127.0.0.1, or the Docker gateway when Caddy runs in Docker)
+API_HOST="$(grep -s '^RUN_API_HOST=' "$ENV_FILE" | cut -d= -f2)"
+API_HOST="${API_HOST:-127.0.0.1}"
+if curl -fsS -m 5 "http://$API_HOST:8788/api/run/health"; then
+  echo "  <- the API is running on $API_HOST:8788"
+else
+  echo "The API did not answer on $API_HOST:8788. Look at: journalctl -u rajil-run-api -n 20 --no-pager"
+fi
 
 echo
-echo "Last step, by hand: tell Caddy to pass /api/run/* to the API."
-echo "Open /etc/caddy/Caddyfile, and inside the rajil.me { ... } block add this line:"
-echo
-echo "    reverse_proxy /api/run/* 127.0.0.1:8788"
-echo
-echo "Then run:  sudo systemctl reload caddy"
-echo "Check:     curl https://rajil.me/api/run/health"
+if curl -fsS -m 5 https://rajil.me/api/run/health >/dev/null 2>&1; then
+  echo "https://rajil.me/api/run/health answers: Caddy is already connected. Nothing else to do."
+else
+  echo "Last step, by hand: tell Caddy to pass /api/run/* to the API."
+  echo "See server/run-api/README.md (it differs when Caddy runs in Docker)."
+fi
 echo
 if [ -n "$NEW_TOKEN" ]; then
   echo "Your token (put it in the Shortcut; it is shown only this once):"
