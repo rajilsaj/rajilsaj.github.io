@@ -1,13 +1,15 @@
 /**
- * Day by Day Challenge log, shown at /run. No finish line: it counts up for good.
- * Five logs, each keyed by ISO date: runs, weigh-ins, push-ups, sleep, rest days.
- * Add entries in any order — the page sorts by date.
+ * The running log shown under /run. Five logs, each keyed by ISO date: runs, weigh-ins,
+ * push-ups, sleep, rest days. Add entries in any order — the page sorts by date.
+ *
+ * The log is one long list. Each season (see challenge.ts) shows the slice between its
+ * own start and end dates, so nothing here needs moving when a new season begins.
  */
 
 import { receivedRuns, receivedActivities } from './run-inbox'
+import { CURRENT, addDays, addMonths, clampToSeason, daysBetween, progressAt, type Progress, type Season } from './challenge'
 
-/** Day 0 of the challenge (restarted from zero). */
-export const CHALLENGE_START = '2026-09-29'
+export { addDays, addMonths, type Progress }
 
 export type Run = {
   /** ISO date, e.g. '2026-09-23' */
@@ -863,12 +865,6 @@ export type Sleep = { date: string; hours: number }
 
 export const sleep: Sleep[] = []
 
-/**
- * Every day without a workout (run, walk or ride) is a recovery day, once it is
- * over: today stays "No run" until it ends, in case the workout comes later.
- */
-export const isRestDay = (date: string) => date < todayIso() && !runs.some((r) => r.date === date) && !activities.some((a) => a.date === date)
-
 // ---------- helpers shared by /run and the homepage ----------
 
 export const toSec = (t: string) => t.split(':').map(Number).reduce((a, b) => a * 60 + b, 0)
@@ -891,81 +887,8 @@ export const fmtPace = (secPerMi: number) => {
 export const fmtDate = (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }) =>
   new Date(iso + 'T12:00:00').toLocaleDateString('en-US', opts)
 
-const DAY_MS = 86400000
-const utc = (iso: string) => Date.parse(iso + 'T00:00:00Z')
-
-/** ISO date `n` days after `iso`. */
-export const addDays = (iso: string, n: number) => new Date(utc(iso) + n * DAY_MS).toISOString().slice(0, 10)
-
-/** Challenge day number for a date: Day 0 = CHALLENGE_START. */
-export const dayNumber = (date: string) => Math.round((utc(date) - utc(CHALLENGE_START)) / DAY_MS)
-
-export type DayRun = Run & { day: number }
-
-/** Runs sorted oldest → newest, each tagged with its challenge day number. */
-export const runsByDay = (): DayRun[] =>
-  [...runs].sort((a, b) => a.date.localeCompare(b.date)).map((r) => ({ ...r, day: dayNumber(r.date) }))
-
-/** Weigh-ins sorted oldest → newest. */
-export const weightsByDate = (): Weight[] => [...weights].sort((a, b) => a.date.localeCompare(b.date))
-
-/** Push-up entries sorted oldest → newest. */
-export const pushupsByDate = (): Pushups[] => [...pushups].sort((a, b) => a.date.localeCompare(b.date))
-
-/** Sleep entries sorted oldest → newest. */
-export const sleepByDate = (): Sleep[] => [...sleep].sort((a, b) => a.date.localeCompare(b.date))
-
-/** Weight logged on a given day, if any. */
-export const weightOn = (date: string): number | undefined => weights.find((w) => w.date === date)?.lb
-
-/** Push-ups logged on a given day, if any. */
-export const pushupsOn = (date: string): number | undefined => pushups.find((p) => p.date === date)?.count
-
-/** Hours of sleep logged on a given day, if any. */
-export const sleepOn = (date: string): number | undefined => sleep.find((s) => s.date === date)?.hours
-
-/** Latest date with anything logged (run, weigh-in, push-ups or sleep), or CHALLENGE_START. */
-export const latestLoggedDate = () =>
-  [CHALLENGE_START, ...runs.map((r) => r.date), ...weights.map((w) => w.date), ...pushups.map((p) => p.date), ...sleep.map((s) => s.date)].sort().pop()!
-
 /** Today as an ISO date (at build time; the browser adds any days that pass before the next build). */
-export const todayIso = () => new Date().toISOString().slice(0, 10)
-
-/** Cross-training (ride or walk) logged on a given day, if any. */
-export const activityOn = (date: string): Activity | undefined => activities.find((a) => a.date === date)
-
-/** Cross-training totals: miles and count overall and per kind. */
-export const activityTotals = () => {
-  const sum = (kind?: Activity['kind']) => {
-    const list = activities.filter((a) => !kind || a.kind === kind)
-    return { count: list.length, totalMi: list.reduce((n, a) => n + a.distanceMi, 0), totalSec: list.reduce((n, a) => n + toSec(a.workoutTime), 0) }
-  }
-  return { ...sum(), bike: sum('bike'), walk: sum('walk') }
-}
-
-export type ChallengeDay = { day: number; date: string; run?: DayRun; activity?: Activity; weight?: number; pushups?: number; sleep?: number; rest?: boolean }
-
-/**
- * Every calendar day from CHALLENGE_START through today (or the latest logged
- * date, whichever is later), oldest → newest, with whatever was logged that day.
- * Days with nothing logged are still included, so the list grows by one every day.
- */
-export const challengeDays = (): ChallengeDay[] => {
-  const byDate = new Map(runsByDay().map((r) => [r.date, r]))
-  const lastDate = [latestLoggedDate(), todayIso()].sort().pop()!
-  const last = Math.max(0, dayNumber(lastDate))
-  return Array.from({ length: last + 1 }, (_, i) => {
-    const date = addDays(CHALLENGE_START, i)
-    return { day: i, date, run: byDate.get(date), activity: activityOn(date), weight: weightOn(date), pushups: pushupsOn(date), sleep: sleepOn(date), rest: isRestDay(date) }
-  })
-}
-
-/** ISO date `n` calendar months after `iso`, clamped to the month's last day (Jan 31 + 1 month = Feb 28). */
-export const addMonths = (iso: string, n: number) => {
-  const [y, m, d] = iso.split('-').map(Number)
-  const lastOfMonth = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate()
-  return new Date(Date.UTC(y, m - 1 + n, Math.min(d, lastOfMonth))).toISOString().slice(0, 10)
-}
+const realToday = () => new Date().toISOString().slice(0, 10)
 
 /** Birthday as 'MM-DD': celebrated on /run every year. */
 export const BIRTHDAY = '10-08'
@@ -973,84 +896,131 @@ export const BIRTHDAY = '10-08'
 /** True when an ISO date falls on the birthday. */
 export const isBirthday = (iso: string) => iso.slice(5) === BIRTHDAY
 
-/** First big goal: reaching Day 90 marks "Challenge 90 achieved" on /run. */
-export const GOAL_DAY = 90
-
-/** Day counts worth celebrating; past the last one, every 500 days. */
-const MILESTONES = [7, 30, 50, GOAL_DAY, 100, 150, 200, 250, 300, 365, 500, 750, 1000]
-
-const daysBetween = (a: string, b: string) => Math.round((utc(b) - utc(a)) / DAY_MS)
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
-
-export type Progress = {
-  /** Current day number (Day 0 = CHALLENGE_START) */
-  day: number
-  /** Next day milestone and how far along the way there (0–1) */
-  milestone: number
-  milestonePct: number
-  /** Whole months / years completed, and progress (0–1) through the current one */
-  months: number
-  monthPct: number
-  daysToNextMonth: number
-  years: number
-  yearPct: number
-  daysToNextYear: number
-}
-
-/** Where the challenge stands on a given date: days, months and years completed. */
-export const progressOn = (today: string): Progress => {
-  const day = Math.max(0, dayNumber(today))
-  const prevMilestone = [...MILESTONES].reverse().find((m) => m <= day) ?? (day >= 1000 ? Math.floor(day / 500) * 500 : 0)
-  const milestone = MILESTONES.find((m) => m > day) ?? (Math.floor(day / 500) + 1) * 500
-  let months = 0
-  while (addMonths(CHALLENGE_START, months + 1) <= today) months++
-  const years = Math.floor(months / 12)
-  const monthFrom = addMonths(CHALLENGE_START, months)
-  const monthTo = addMonths(CHALLENGE_START, months + 1)
-  const yearFrom = addMonths(CHALLENGE_START, years * 12)
-  const yearTo = addMonths(CHALLENGE_START, (years + 1) * 12)
-  const from = today < CHALLENGE_START ? CHALLENGE_START : today
-  return {
-    day,
-    milestone,
-    milestonePct: clamp01((day - prevMilestone) / (milestone - prevMilestone)),
-    months,
-    monthPct: clamp01(daysBetween(monthFrom, from) / daysBetween(monthFrom, monthTo)),
-    daysToNextMonth: daysBetween(from, monthTo),
-    years,
-    yearPct: clamp01(daysBetween(yearFrom, from) / daysBetween(yearFrom, yearTo)),
-    daysToNextYear: daysBetween(from, yearTo),
-  }
-}
-
-export type ChallengeMonth = { month: number; from: string; dates: string[] }
-
-/** The 12 challenge months of challenge year `year` (0-based), each with its calendar dates. */
-export const challengeYear = (year: number): ChallengeMonth[] =>
-  Array.from({ length: 12 }, (_, i) => {
-    const month = year * 12 + i
-    const from = addMonths(CHALLENGE_START, month)
-    const len = daysBetween(from, addMonths(CHALLENGE_START, month + 1))
-    return { month: month + 1, from, dates: Array.from({ length: len }, (_, d) => addDays(from, d)) }
-  })
-
 /** Apple Fitness effort scale: 1–3 easy, 4–6 moderate, 7–8 hard, 9–10 all out. */
 export const effortLabel = (n: number) => (n <= 3 ? 'Easy' : n <= 6 ? 'Moderate' : n <= 8 ? 'Hard' : 'All out')
 
-/** Aggregate totals across all runs. */
-export const runTotals = () => {
-  const all = runsByDay()
-  const measured = all.filter((r) => r.distanceMi != null && r.workoutTime) // runs with a logged distance and time
-  const totalMi = measured.reduce((a, r) => a + r.distanceMi!, 0)
-  const totalSec = all.reduce((a, r) => a + (r.workoutTime ? toSec(r.workoutTime) : 0), 0)
-  const measuredSec = measured.reduce((a, r) => a + toSec(r.workoutTime!), 0)
-  const totalElev = all.reduce((a, r) => a + (r.elevationFt ?? 0), 0)
-  const totalCal = all.reduce((a, r) => a + (r.totalCal ?? 0), 0)
-  const hrRuns = all.filter((r) => r.avgHrBpm)
-  const avgHr = hrRuns.length ? Math.round(hrRuns.reduce((a, r) => a + r.avgHrBpm!, 0) / hrRuns.length) : null
-  const avgPaceSec = totalMi > 0 ? measuredSec / totalMi : 0
-  const longest = measured.length ? Math.max(...measured.map((r) => r.distanceMi!)) : 0
-  const paced = all.filter((r) => r.avgPace)
-  const fastest = paced.length ? paced.reduce((b, r) => (toSec(r.avgPace!) < toSec(b.avgPace!) ? r : b), paced[0]) : null
-  return { count: all.length, measured: measured.length, totalMi, totalSec, totalElev, totalCal, avgHr, avgPaceSec, longest, fastest, latest: all[all.length - 1] ?? null, first: all[0] ?? null }
+export type DayRun = Run & { day: number }
+export type ChallengeDay = { day: number; date: string; run?: DayRun; activity?: Activity; weight?: number; pushups?: number; sleep?: number; rest?: boolean }
+export type ChallengeMonth = { month: number; from: string; dates: string[] }
+
+/**
+ * Everything /run needs for one season: its slice of the logs, and the day counting
+ * measured from its own Day 0. A closed season stops at its last day for good.
+ */
+export const challenge = (season: Season) => {
+  const CHALLENGE_START = season.start
+  const GOAL_DAY = season.goal
+  const inSeason = (date: string) => date >= season.start && (!season.end || date <= season.end)
+
+  const sRuns = runs.filter((r) => inSeason(r.date))
+  const sActivities = activities.filter((a) => inSeason(a.date))
+  const sWeights = weights.filter((w) => inSeason(w.date))
+  const sPushups = pushups.filter((p) => inSeason(p.date))
+  const sSleep = sleep.filter((s) => inSeason(s.date))
+
+  /** Today, or the season's last day once it is closed. */
+  const todayIso = () => clampToSeason(season, realToday())
+
+  /**
+   * Every day without a workout (run, walk or ride) is a recovery day, once it is
+   * over: today stays "No run" until it ends, in case the workout comes later.
+   */
+  const isRestDay = (date: string) => date < realToday() && !sRuns.some((r) => r.date === date) && !sActivities.some((a) => a.date === date)
+
+  /** Day number for a date: Day 0 = the season's start. */
+  const dayNumber = (date: string) => daysBetween(CHALLENGE_START, date)
+
+  /** Runs sorted oldest → newest, each tagged with its day number. */
+  const runsByDay = (): DayRun[] => [...sRuns].sort((a, b) => a.date.localeCompare(b.date)).map((r) => ({ ...r, day: dayNumber(r.date) }))
+
+  const weightsByDate = (): Weight[] => [...sWeights].sort((a, b) => a.date.localeCompare(b.date))
+  const pushupsByDate = (): Pushups[] => [...sPushups].sort((a, b) => a.date.localeCompare(b.date))
+  const sleepByDate = (): Sleep[] => [...sSleep].sort((a, b) => a.date.localeCompare(b.date))
+
+  const weightOn = (date: string): number | undefined => sWeights.find((w) => w.date === date)?.lb
+  const pushupsOn = (date: string): number | undefined => sPushups.find((p) => p.date === date)?.count
+  const sleepOn = (date: string): number | undefined => sSleep.find((s) => s.date === date)?.hours
+
+  /** Latest date with anything logged (run, weigh-in, push-ups or sleep), or the season's start. */
+  const latestLoggedDate = () =>
+    [CHALLENGE_START, ...sRuns.map((r) => r.date), ...sWeights.map((w) => w.date), ...sPushups.map((p) => p.date), ...sSleep.map((s) => s.date)].sort().pop()!
+
+  /** Cross-training (ride or walk) logged on a given day, if any. */
+  const activityOn = (date: string): Activity | undefined => sActivities.find((a) => a.date === date)
+
+  /** Cross-training totals: miles and count overall and per kind. */
+  const activityTotals = () => {
+    const sum = (kind?: Activity['kind']) => {
+      const list = sActivities.filter((a) => !kind || a.kind === kind)
+      return { count: list.length, totalMi: list.reduce((n, a) => n + a.distanceMi, 0), totalSec: list.reduce((n, a) => n + toSec(a.workoutTime), 0) }
+    }
+    return { ...sum(), bike: sum('bike'), walk: sum('walk') }
+  }
+
+  /**
+   * Every calendar day from Day 0 through today (or the latest logged date, whichever
+   * is later), oldest → newest, with whatever was logged that day. Days with nothing
+   * logged are still included, so the list grows by one every day.
+   */
+  const challengeDays = (): ChallengeDay[] => {
+    const byDate = new Map(runsByDay().map((r) => [r.date, r]))
+    const lastDate = [latestLoggedDate(), todayIso()].sort().pop()!
+    const last = Math.max(0, dayNumber(lastDate))
+    return Array.from({ length: last + 1 }, (_, i) => {
+      const date = addDays(CHALLENGE_START, i)
+      return { day: i, date, run: byDate.get(date), activity: activityOn(date), weight: weightOn(date), pushups: pushupsOn(date), sleep: sleepOn(date), rest: isRestDay(date) }
+    })
+  }
+
+  /** Where the season stands on a given date: days, months and years completed. */
+  const progressOn = (today: string): Progress => progressAt(CHALLENGE_START, GOAL_DAY, today)
+
+  /** The 12 months of season year `year` (0-based), each with its calendar dates. */
+  const challengeYear = (year: number): ChallengeMonth[] =>
+    Array.from({ length: 12 }, (_, i) => {
+      const month = year * 12 + i
+      const from = addMonths(CHALLENGE_START, month)
+      const len = daysBetween(from, addMonths(CHALLENGE_START, month + 1))
+      return { month: month + 1, from, dates: Array.from({ length: len }, (_, d) => addDays(from, d)) }
+    })
+
+  /** Aggregate totals across the season's runs. */
+  const runTotals = () => {
+    const all = runsByDay()
+    const measured = all.filter((r) => r.distanceMi != null && r.workoutTime) // runs with a logged distance and time
+    const totalMi = measured.reduce((a, r) => a + r.distanceMi!, 0)
+    const totalSec = all.reduce((a, r) => a + (r.workoutTime ? toSec(r.workoutTime) : 0), 0)
+    const measuredSec = measured.reduce((a, r) => a + toSec(r.workoutTime!), 0)
+    const totalElev = all.reduce((a, r) => a + (r.elevationFt ?? 0), 0)
+    const totalCal = all.reduce((a, r) => a + (r.totalCal ?? 0), 0)
+    const hrRuns = all.filter((r) => r.avgHrBpm)
+    const avgHr = hrRuns.length ? Math.round(hrRuns.reduce((a, r) => a + r.avgHrBpm!, 0) / hrRuns.length) : null
+    const avgPaceSec = totalMi > 0 ? measuredSec / totalMi : 0
+    const longest = measured.length ? Math.max(...measured.map((r) => r.distanceMi!)) : 0
+    const paced = all.filter((r) => r.avgPace)
+    const fastest = paced.length ? paced.reduce((b, r) => (toSec(r.avgPace!) < toSec(b.avgPace!) ? r : b), paced[0]) : null
+    return { count: all.length, measured: measured.length, totalMi, totalSec, totalElev, totalCal, avgHr, avgPaceSec, longest, fastest, latest: all[all.length - 1] ?? null, first: all[0] ?? null }
+  }
+
+  return {
+    season,
+    CHALLENGE_START,
+    GOAL_DAY,
+    todayIso,
+    isRestDay,
+    dayNumber,
+    runsByDay,
+    weightsByDate,
+    pushupsByDate,
+    sleepByDate,
+    activityOn,
+    activityTotals,
+    challengeDays,
+    progressOn,
+    challengeYear,
+    runTotals,
+  }
 }
+
+/** Totals of the season still running (used by the archived home page). */
+export const runTotals = () => challenge(CURRENT).runTotals()
