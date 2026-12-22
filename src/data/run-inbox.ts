@@ -23,6 +23,15 @@ type Received = {
   elevationFt?: number
   avgCadenceSpm?: number
   avgPowerW?: number
+  effort?: number
+  tempF?: number
+  humidityPct?: number
+  location?: string
+  notes?: string
+  /** Seconds in heart-rate zones 1–5, worked out by the API from the heart-rate samples */
+  hrZoneSec?: number[]
+  /** Per-mile splits worked out by the API from the distance samples */
+  splits?: { sec: number; hr?: number }[]
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -40,6 +49,19 @@ const ampm = (local: string) => {
 }
 const timeRange = (w: Received) =>
   w.end ? `${ampm(w.start)} – ${ampm(w.end)}` : ampm(w.start)
+const zones = (w: Received) =>
+  w.hrZoneSec?.length === 5
+    ? (w.hrZoneSec.map(clock) as [string, string, string, string, string])
+    : undefined
+/** The details runs and cross-training share. */
+const extras = (w: Received) => ({
+  location: w.location,
+  hrZones: zones(w),
+  effort: w.effort,
+  tempF: w.tempF,
+  humidityPct: w.humidityPct,
+  notes: w.notes,
+})
 
 const received = (inbox as Received[]).filter((w) => w.durationSec)
 
@@ -68,6 +90,8 @@ export const receivedRuns = (logged: Run[]): Run[] =>
         ? clock(Math.round(w.durationSec! / w.distanceMi))
         : undefined,
       avgHrBpm: w.avgHrBpm,
+      ...extras(w),
+      splits: w.splits?.map((x) => ({ time: clock(x.sec), hr: x.hr })),
     }))
 
 export const receivedActivities = (logged: Activity[]): Activity[] =>
@@ -92,4 +116,5 @@ export const receivedActivities = (logged: Activity[]): Activity[] =>
       avgPace:
         w.type === 'walk' ? clock(Math.round(w.durationSec! / w.distanceMi!)) : undefined,
       avgHrBpm: w.avgHrBpm,
+      ...extras(w),
     }))

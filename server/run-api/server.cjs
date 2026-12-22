@@ -13,6 +13,7 @@
 //   RUN_API_PORT   default 8788. Listens on 127.0.0.1 only; Caddy forwards /api/run/* to it.
 'use strict'
 var http = require('http')
+var https = require('https')
 var fs = require('fs')
 var path = require('path')
 var crypto = require('crypto')
@@ -21,9 +22,18 @@ var TOKEN = process.env.RUN_API_TOKEN || ''
 var FILE = process.env.RUN_API_FILE || '/var/lib/rajil-run-api/workouts.json'
 var PORT = Number(process.env.RUN_API_PORT || 8788)
 var HOST = process.env.RUN_API_HOST || '127.0.0.1'
-var MAX_BODY = 32 * 1024 // bytes
+var MAX_BODY = 512 * 1024 // bytes (heart-rate and distance samples make the body bigger)
 var MAX_RECORDS = 5000
 var MAX_WRITES_PER_HOUR = 60
+// Where the runs usually happen: used for the place name and the weather when the
+// Shortcut sends neither. Change them in /etc/rajil-run-api.env.
+var PLACE = process.env.RUN_API_PLACE || 'Fayetteville'
+var LAT = Number(process.env.RUN_API_LAT || 35.05)
+var LON = Number(process.env.RUN_API_LON || -78.88)
+var WEATHER_URL = process.env.RUN_API_WEATHER_URL || 'https://api.open-meteo.com/v1/forecast'
+// Heart-rate zone upper limits in bpm (zone 5 is everything above the last one).
+// Same zones as HR_ZONES in src/data/runs.ts.
+var ZONE_MAX = (process.env.RUN_API_ZONES || '132,145,157,170').split(',').map(Number)
 
 if (TOKEN.length < 24) {
   console.error('RUN_API_TOKEN is missing or shorter than 24 characters. Refusing to start.')
@@ -88,6 +98,118 @@ function kind(v) {
   if (/run|jog/.test(t)) return 'run'
   return null
 }
+function text(v, max) {
+  if (typeof v !== 'string') return null
+  var t = v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return t ? t.slice(0, max) : null
+}
+// A list of numbers, sent as a real list or as text with one value per line ("132\n135 bpm\n...").
+function numbers(v) {
+  var parts = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[\n;]+/) : []
+  var out = []
+  for (var i = 0; i < parts.length && out.length < 20000; i++) {
+    var n = num(typeof parts[i] === 'number' ? parts[i] : String(parts[i]).trim())
+    if (n != null) out.push(n)
+  }
+  return out
+}
+// A list of moments, same two shapes, as milliseconds. Only differences are used, so the time zone does not matter.
+function moments(v) {
+  var parts = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[\n;]+/) : []
+  var out = []
+  for (var i = 0; i < parts.length && out.length < 20000; i++) {
+    var ms = Date.parse(String(parts[i]).trim())
+    out.push(isNaN(ms) ? null : ms)
+  }
+  return out
+}
+function zoneOf(bpm) {
+  for (var z = 0; z < ZONE_MAX.length; z++) if (bpm <= ZONE_MAX[z]) return z
+  return ZONE_MAX.length
+}
+// Seconds spent in each of the five zones. With the time of each sample, every sample counts
+// for the time until the next one; without, the samples share the workout time equally.
+function zoneSeconds(bpm, at, durationSec) {
+  var sec = [0, 0, 0, 0, 0]
+  var timed = at.length === bpm.length && at.every(function (t) { return t != null })
+  var total = 0
+  for (var i = 0; i < bpm.length; i++) {
+    var w = 1
+    if (timed) w = i + 1 < bpm.length ? Math.min(60, Math.max(0, (at[i + 1] - at[i]) / 1000)) : 0
+    sec[zoneOf(bpm[i])] += w
+    total += w
+  }
+  if (!total) return null
+  return sec.map(function (v) { return Math.round((v / total) * durationSec) })
+}
+// Per-mile split times from distance samples (each: a distance and the moment it was recorded).
+// The samples are scaled so they add up to the workout distance, so their unit does not matter.
+function mileSplits(dist, at, distanceMi, hrBpm, hrAt) {
+  if (!distanceMi || dist.length < 5 || at.length !== dist.length) return null
+  var rows = []
+  for (var i = 0; i < dist.length; i++) if (at[i] != null && dist[i] >= 0) rows.push({ t: at[i], d: dist[i] })
+  rows.sort(function (a, b) { return a.t - b.t })
+  var sum = rows.reduce(function (a, r) { return a + r.d }, 0)
+  if (rows.length < 5 || sum <= 0) return null
+  var k = distanceMi / sum
+  var marks = [] // the moment each whole mile was reached
+  var done = 0
+  var prevT = rows[0].t
+  for (var j = 0; j < rows.length; j++) {
+    var step = rows[j].d * k
+    while (step > 0 && Math.floor(done + step + 1e-9) > marks.length) {
+      var need = marks.length + 1 - done
+      marks.push(prevT + (rows[j].t - prevT) * (need / step))
+    }
+    done += step
+    prevT = rows[j].t
+  }
+  if (!marks.length) return null
+  var hrTimed = hrBpm.length && hrAt.length === hrBpm.length
+  var out = []
+  var from = rows[0].t
+  for (var m = 0; m < marks.length; m++) {
+    var s = Math.round((marks[m] - from) / 1000)
+    if (s < 120 || s > 3600) return null // not a believable mile: drop the splits rather than show nonsense
+    var row = { sec: s }
+    if (hrTimed) {
+      var n = 0, tot = 0
+      for (var h = 0; h < hrBpm.length; h++) if (hrAt[h] != null && hrAt[h] >= from && hrAt[h] < marks[m]) { tot += hrBpm[h]; n++ }
+      if (n) row.hr = Math.round(tot / n)
+    }
+    out.push(row)
+    from = marks[m]
+  }
+  return out
+}
+// Temperature and humidity at the hour the workout started, from Open-Meteo (free, no key).
+// Any failure just means no weather: it never blocks saving the workout.
+function weatherAt(start, lat, lon, cb) {
+  var days = Math.ceil((Date.now() - Date.parse(start + ':00Z')) / 86400000) + 1
+  if (!(days >= 0 && days <= 90)) return cb(null)
+  var url = WEATHER_URL + '?latitude=' + lat + '&longitude=' + lon +
+    '&hourly=temperature_2m,relative_humidity_2m&temperature_unit=fahrenheit&timezone=auto&forecast_days=1&past_days=' + Math.max(1, days)
+  var finished = false
+  function end(v) { if (!finished) { finished = true; cb(v) } }
+  try {
+    var req = (url.indexOf('https:') === 0 ? https : http).get(url, function (res) {
+      var body = ''
+      res.setEncoding('utf8')
+      res.on('data', function (c) { if (body.length < 2e6) body += c })
+      res.on('end', function () {
+        try {
+          var h = JSON.parse(body).hourly
+          var i = h.time.indexOf(start.slice(0, 13) + ':00')
+          if (i < 0) return end(null)
+          end({ tempF: Math.round(h.temperature_2m[i]), humidityPct: Math.round(h.relative_humidity_2m[i]) })
+        } catch (e) { end(null) }
+      })
+    })
+    req.setTimeout(5000, function () { req.destroy(); end(null) })
+    req.on('error', function () { end(null) })
+  } catch (e) { end(null) }
+}
+
 function clean(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'Send one JSON object.' }
   var start = localMinute(pick(o, ['start', 'startDate', 'start_date']))
@@ -110,15 +232,39 @@ function clean(o) {
     elevationFt: between(num(pick(o, ['elevationFt', 'elevation'])), 0, 30000),
     avgCadenceSpm: between(num(pick(o, ['avgCadence', 'avgCadenceSpm'])), 30, 260),
     avgPowerW: between(num(pick(o, ['avgPower', 'avgPowerW'])), 1, 2000),
+    effort: between(num(pick(o, ['effort'])), 1, 10),
+    tempF: between(num(pick(o, ['tempF'])), -60, 140),
+    humidityPct: between(num(pick(o, ['humidityPct', 'humidity'])), 0, 100),
+    location: text(pick(o, ['location', 'place', 'city']), 60),
+    notes: text(pick(o, ['notes', 'note']), 600),
   }
+  var tempC = num(pick(o, ['tempC']))
+  if (rec.tempF == null && tempC != null) rec.tempF = between(tempC * 1.8 + 32, -60, 140)
+  var elevM = num(pick(o, ['elevationM']))
+  if (rec.elevationFt == null && elevM != null) rec.elevationFt = between(elevM * 3.28084, 0, 30000)
+  // steps taken during the workout → cadence
+  var steps = num(pick(o, ['steps']))
+  if (rec.avgCadenceSpm == null && steps != null && rec.durationSec) rec.avgCadenceSpm = between(steps / (rec.durationSec / 60), 30, 260)
+  // heart-rate samples → time in zones (and the average, when it was not sent)
+  var hr = numbers(pick(o, ['hrSamples', 'heartRates'])).filter(function (v) { return v >= 30 && v <= 240 })
+  var hrAt = moments(pick(o, ['hrTimes']))
+  if (hr.length >= 5 && rec.durationSec) {
+    rec.hrZoneSec = zoneSeconds(hr, hrAt, rec.durationSec)
+    if (rec.avgHrBpm == null) rec.avgHrBpm = hr.reduce(function (a, b) { return a + b }, 0) / hr.length
+  }
+  // distance samples → mile splits
+  var splits = mileSplits(numbers(pick(o, ['distSamples'])), moments(pick(o, ['distTimes'])), rec.distanceMi, hr, hrAt)
+  if (splits) rec.splits = splits
+  var lat = between(num(pick(o, ['lat', 'latitude'])), -90, 90)
+  var lon = between(num(pick(o, ['lon', 'lng', 'longitude'])), -180, 180)
   if (rec.distanceMi != null) rec.distanceMi = Math.round(rec.distanceMi * 100) / 100
-  ;['activeCal', 'totalCal', 'avgHrBpm', 'elevationFt', 'avgCadenceSpm', 'avgPowerW'].forEach(function (k) {
+  ;['activeCal', 'totalCal', 'avgHrBpm', 'elevationFt', 'avgCadenceSpm', 'avgPowerW', 'effort', 'tempF', 'humidityPct'].forEach(function (k) {
     if (rec[k] != null) rec[k] = Math.round(rec[k])
   })
   Object.keys(rec).forEach(function (k) { if (rec[k] == null) delete rec[k] })
   if (rec.durationSec == null) return { error: 'duration is missing (durationSec, durationMin or "h:mm:ss").' }
   rec.receivedAt = new Date().toISOString()
-  return { record: rec }
+  return { record: rec, lat: lat, lon: lon }
 }
 
 // ---------- http ----------
@@ -187,14 +333,27 @@ var server = http.createServer(function (req, res) {
     try { data = JSON.parse(text) } catch (e) { return send(res, 400, { error: 'Body is not valid JSON.' }) }
     var out = clean(data)
     if (out.error) return send(res, 400, { error: out.error })
-    var list = load()
-    var updated = list.some(function (w) { return w.id === out.record.id })
-    list = list.filter(function (w) { return w.id !== out.record.id })
-    list.push(out.record)
-    list.sort(function (a, b) { return a.start < b.start ? -1 : 1 })
-    if (list.length > MAX_RECORDS) list = list.slice(list.length - MAX_RECORDS)
-    try { save(list) } catch (e) { console.error(e); return send(res, 500, { error: 'Could not save.' }) }
-    send(res, updated ? 200 : 201, { ok: true, updated: updated, saved: out.record, count: list.length })
+    var rec = out.record
+    var before = load().filter(function (w) { return w.id === rec.id })[0]
+    // sending a workout again replaces it, but details that the new copy leaves out are kept
+    if (before) Object.keys(before).forEach(function (k) { if (rec[k] == null) rec[k] = before[k] })
+    if (!rec.location && out.lat == null) rec.location = PLACE
+    function store() {
+      var list = load().filter(function (w) { return w.id !== rec.id })
+      list.push(rec)
+      list.sort(function (a, b) { return a.start < b.start ? -1 : 1 })
+      if (list.length > MAX_RECORDS) list = list.slice(list.length - MAX_RECORDS)
+      try { save(list) } catch (e) { console.error(e); return send(res, 500, { error: 'Could not save.' }) }
+      send(res, before ? 200 : 201, { ok: true, updated: !!before, saved: rec, count: list.length })
+    }
+    if (rec.tempF != null && rec.humidityPct != null) return store()
+    weatherAt(rec.start, out.lat != null ? out.lat : LAT, out.lon != null ? out.lon : LON, function (w) {
+      if (w) {
+        if (rec.tempF == null && isFinite(w.tempF)) rec.tempF = w.tempF
+        if (rec.humidityPct == null && isFinite(w.humidityPct)) rec.humidityPct = w.humidityPct
+      }
+      store()
+    })
   })
 })
 server.listen(PORT, HOST, function () {
