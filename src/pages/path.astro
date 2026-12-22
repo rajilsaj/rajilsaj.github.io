@@ -1,13 +1,13 @@
 ---
 // /path — a full-page, standalone interactive graph (no site menu, no shared footer):
-// yearly pay vs time in school for eight healthcare programs, truck driving (CDL) and law.
+// yearly pay vs time in school for eight healthcare programs and truck driving (CDL).
 // Each dot opens a "lens" card with a short YouTube video that explains the field.
 // Data is kept in one place (the list below) and feeds the chart, the card and the table.
 import siteConfig from '~/site.config'
 
 const title = 'Career paths: pay vs time in school'
 const description =
-  'Interactive graph comparing eight healthcare programs, commercial truck driving (CDL) and law by yearly gross pay in North Carolina, time in school and program cost, with a short video explaining each field.'
+  'Interactive graph comparing eight healthcare programs and commercial truck driving (CDL) by yearly gross pay in North Carolina, time in school and program cost, with a short video explaining each field.'
 
 // years = position on the time axis; pay = NC median gross pay per year (May 2025);
 // cost = estimated total program cost (FTCC in-state figures, except BSN).
@@ -80,7 +80,7 @@ const programs = [
   {
     id: 'resp',
     name: 'Respiratory therapy',
-    short: 'Resp. therapy',
+    short: 'Respiratory therapy',
     group: 'other',
     years: 2.5,
     length: 'Associate, 5 semesters',
@@ -137,7 +137,7 @@ const programs = [
     costNote: '',
     note: 'Fastest route to a nursing license; can bridge to RN later.',
     video: { id: 'MrsxxnqKZuI', title: 'What is a Licensed Practical Nurse' },
-    d: { dx: 0, lx: 16, ly: 4, anchor: 'start' },
+    d: { dx: 0, lx: 0, ly: 22, anchor: 'middle' },
     m: { dx: 0, lx: 0, ly: 22, anchor: 'middle' },
   },
   {
@@ -158,24 +158,6 @@ const programs = [
     },
     d: { dx: 0, lx: 16, ly: -14, anchor: 'start' },
     m: { dx: 0, lx: 13, ly: -9, anchor: 'start' },
-  },
-  {
-    // 4-year bachelor's + 3-year law school (JD), then the bar exam.
-    // cost = the same $70,000 bachelor's estimate used for the BSN + 3 years of in-state
-    // tuition and fees at NCCU School of Law ($19,190 a year, 2026 ABA report), rounded.
-    id: 'law',
-    name: 'Lawyer',
-    short: 'Lawyer',
-    group: 'other',
-    years: 7,
-    length: "Bachelor's + law school, 7 years",
-    pay: 127710,
-    cost: 128000,
-    costNote: "estimate: bachelor's + 3 years of in-state public law school",
-    note: "Only path here above six figures, and the longest and most expensive. Needs a bachelor's in any major, the LSAT, a 3-year law degree (JD) and the bar exam. Pay varies widely by employer.",
-    video: { id: 'aK2PVtgWLp8', title: 'Lawyers Career Video' },
-    d: { dx: 0, lx: -16, ly: 0, anchor: 'end' },
-    m: { dx: 0, lx: -13, ly: 0, anchor: 'end' },
   },
 ]
 
@@ -207,16 +189,6 @@ const sources = [
     label: "FTCC Commercial Driver's License Program (CDL)",
     url: 'https://faytechcc.edu/corporate-industry-training/commercial-drivers-license-program-cdl/',
     what: 'CDL cost and program length',
-  },
-  {
-    label: 'O*NET OnLine, North Carolina wages for lawyers',
-    url: 'https://www.onetonline.org/link/localwages/23-1011.00?st=NC',
-    what: 'lawyer pay, from Bureau of Labor Statistics 2025 data',
-  },
-  {
-    label: 'NCCU School of Law, ABA Standard 509 report 2026 (PDF)',
-    url: 'https://myeol.nccu.edu/sites/default/files/2026-05/Standard-509-Information-Report-2026.pdf',
-    what: 'in-state law school tuition and fees used in the lawyer cost estimate',
   },
 ]
 ---
@@ -297,12 +269,11 @@ const sources = [
             Gross pay per year in North Carolina against time in school
           </title>
           <desc id="pth-d">
-            Eight healthcare programs, truck driving and law. Truck driving (CDL Class A)
-            sits at 10 weeks with the lowest pay. Practical nursing sits at 1 year. Six
+            Eight healthcare programs and truck driving. Truck driving (CDL Class A) sits
+            at 10 weeks with the lowest pay. Practical nursing sits at 1 year. Six
             programs sit at 5 semesters, with dental hygiene highest. The bachelor's
             nursing route sits at 4 years, level with the associate nursing route. A
-            dashed line marks 100,000 dollars. Lawyer sits alone above it, at 7 years and
-            about 128,000 dollars.
+            dashed line at the top marks 100,000 dollars.
           </desc>
         </svg>
 
@@ -368,10 +339,8 @@ const sources = [
           Cost is the estimated total for an in-state (North Carolina resident) student,
           as published by Fayetteville Technical Community College: tuition, fees, books,
           uniforms and supplies. Out-of-state students pay more. The bachelor's nursing
-          cost is a general US estimate, not an FTCC figure. The lawyer cost is also an
-          estimate: that same bachelor's figure plus three years of in-state tuition and
-          fees at a North Carolina public law school. The pay axis starts at $50,000, not
-          zero.
+          cost is a general US estimate, not an FTCC figure. The pay axis starts at
+          $50,000, not zero.
         </p>
         <p>
           Truck driving pay is for heavy and tractor-trailer drivers. The CDL cost is
@@ -983,27 +952,25 @@ const sources = [
 
     // Two layouts: a wide one and a phone one. Same data, different scales and label spots.
     var WIDE = {
-      w: 800,
-      h: 650,
+      w: 680,
+      h: 470,
       x0: 100,
-      pxYear: 92,
+      pxYear: 108,
       yTop: 80,
       pxK: 6,
-      xEnd: 770,
-      maxYear: 7,
-      maxPay: 130000,
+      xEnd: 640,
+      maxYear: 5,
       key: 'd',
     }
     var PHONE = {
       w: 360,
-      h: 610,
-      x0: 44,
-      pxYear: 42,
+      h: 490,
+      x0: 58,
+      pxYear: 62,
       yTop: 64,
-      pxK: 6,
-      xEnd: 352,
-      maxYear: 7,
-      maxPay: 130000,
+      pxK: 7,
+      xEnd: 350,
+      maxYear: 4,
       key: 'm',
     }
     var L = WIDE
@@ -1060,10 +1027,9 @@ const sources = [
         return L.x0 + L.pxYear * years
       }
       function y(pay) {
-        return L.yTop + ((L.maxPay - pay) / 1000) * L.pxK
+        return L.yTop + ((100000 - pay) / 1000) * L.pxK
       }
       var yBottom = y(50000)
-      var ySix = y(100000)
 
       svg.appendChild(
         el(
@@ -1075,18 +1041,18 @@ const sources = [
         ),
       )
       svg.appendChild(
-        el('line', { x1: L.x0, y1: ySix, x2: L.xEnd, y2: ySix, class: 'pth-six' }),
+        el('line', { x1: L.x0, y1: L.yTop, x2: L.xEnd, y2: L.yTop, class: 'pth-six' }),
       )
       svg.appendChild(
         el(
           'text',
-          { x: L.xEnd - 4, y: ySix - 10, 'text-anchor': 'end', class: 'pth-six-label' },
+          { x: L.xEnd - 4, y: L.yTop - 10, 'text-anchor': 'end', class: 'pth-six-label' },
           'Six-figure salaries start here',
         ),
       )
-      for (var pay = 50000; pay <= L.maxPay; pay += 10000) {
+      for (var pay = 50000; pay <= 100000; pay += 10000) {
         var ty = y(pay)
-        if (pay > 50000 && pay !== 100000)
+        if (pay > 50000 && pay < 100000)
           svg.appendChild(
             el('line', { x1: L.x0, y1: ty, x2: L.xEnd, y2: ty, class: 'pth-grid' }),
           )
@@ -1108,7 +1074,7 @@ const sources = [
         el('line', { x1: L.x0, y1: yBottom, x2: L.xEnd, y2: yBottom, class: 'pth-axis' }),
       )
       for (var yr = 0; yr <= L.maxYear; yr++) {
-        var tx = x(yr)
+        var tx = !compact && yr === 5 ? 626 : x(yr)
         var unit = compact ? (yr === 1 ? ' yr' : ' yrs') : yr === 1 ? ' year' : ' years'
         svg.appendChild(
           el(
@@ -1117,7 +1083,7 @@ const sources = [
             yr === 0 ? '0' : yr + unit,
           ),
         )
-        if (yr > 0 && !compact)
+        if (yr > 0)
           svg.appendChild(
             el(
               'text',
@@ -1131,13 +1097,11 @@ const sources = [
           'text',
           {
             x: (L.x0 + L.xEnd) / 2,
-            y: yBottom + (compact ? 46 : 66),
+            y: yBottom + (compact ? 60 : 66),
             'text-anchor': 'middle',
             class: 'pth-axis-title',
           },
-          compact
-            ? 'Time in school (1 year = 2 semesters)'
-            : 'Time in school: years (semesters)',
+          'Time in school: years (semesters)',
         ),
       )
 
@@ -1186,7 +1150,7 @@ const sources = [
             compact
               ? usd(p.pay)
               : usd(p.pay) +
-                  ' · ' +
+                  ' a year · ' +
                   (p.costNote ? 'cost about ' : 'in-state cost ') +
                   usd(p.cost),
           ),
