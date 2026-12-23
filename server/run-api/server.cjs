@@ -332,6 +332,7 @@ function readBody(req, cb) {
 var server = http.createServer(function (req, res) {
   var url = new URL(req.url, 'http://localhost')
   var route = url.pathname.replace(/\/+$/, '')
+  if (req.method !== 'GET') console.log('request: ' + req.method + ' ' + route)
 
   if (route === '/api/run/health' && req.method === 'GET') return send(res, 200, { ok: true })
 
@@ -341,6 +342,8 @@ var server = http.createServer(function (req, res) {
 
   if (req.method !== 'POST' && req.method !== 'DELETE') return send(res, 405, { error: 'Method not allowed.' })
   var began = Date.now()
+  console.log(req.method + ' ' + route + ' arrived, ' + (req.headers['content-length'] || 'no length') + ' bytes, type ' + (req.headers['content-type'] || 'none'))
+  res.on('close', function () { if (!res.writableEnded) console.log(req.method + ' ' + route + ' closed by the sender after ' + (Date.now() - began) + ' ms, before an answer') })
   res.on('finish', function () { console.log(req.method + ' ' + route + ' -> ' + res.statusCode + ' in ' + (Date.now() - began) + ' ms, ' + (req.headers['content-length'] || '?') + ' bytes') })
   if (!authed(req)) return send(res, 401, { error: 'Wrong or missing token.' })
   if (throttled()) return send(res, 429, { error: 'Too many requests this hour.' })
