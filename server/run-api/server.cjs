@@ -190,9 +190,14 @@ function weatherAt(start, lat, lon, cb) {
   var url = WEATHER_URL + '?latitude=' + lat + '&longitude=' + lon +
     '&hourly=temperature_2m,relative_humidity_2m&temperature_unit=fahrenheit&timezone=auto&forecast_days=1&past_days=' + Math.max(1, days)
   var finished = false
-  function end(v) { if (!finished) { finished = true; cb(v) } }
+  var req = null
+  // A hard limit on the whole lookup. The request's own timeout does not cover the DNS
+  // lookup or a connection that never opens, and a workout must never wait on the weather.
+  var guard = setTimeout(function () { if (req) req.destroy(); end(null) }, 4000)
+  function end(v) { if (!finished) { finished = true; clearTimeout(guard); cb(v) } }
   try {
-    var req = (url.indexOf('https:') === 0 ? https : http).get(url, function (res) {
+    // family 4: some servers have no working IPv6 route, and that attempt would hang
+    req = (url.indexOf('https:') === 0 ? https : http).get(url, { family: 4 }, function (res) {
       var body = ''
       res.setEncoding('utf8')
       res.on('data', function (c) { if (body.length < 2e6) body += c })
@@ -204,8 +209,8 @@ function weatherAt(start, lat, lon, cb) {
           end({ tempF: Math.round(h.temperature_2m[i]), humidityPct: Math.round(h.relative_humidity_2m[i]) })
         } catch (e) { end(null) }
       })
+      res.on('error', function () { end(null) })
     })
-    req.setTimeout(5000, function () { req.destroy(); end(null) })
     req.on('error', function () { end(null) })
   } catch (e) { end(null) }
 }
@@ -335,6 +340,8 @@ var server = http.createServer(function (req, res) {
   if (req.method === 'GET') return send(res, 200, load())
 
   if (req.method !== 'POST' && req.method !== 'DELETE') return send(res, 405, { error: 'Method not allowed.' })
+  var began = Date.now()
+  res.on('finish', function () { console.log(req.method + ' ' + route + ' -> ' + res.statusCode + ' in ' + (Date.now() - began) + ' ms, ' + (req.headers['content-length'] || '?') + ' bytes') })
   if (!authed(req)) return send(res, 401, { error: 'Wrong or missing token.' })
   if (throttled()) return send(res, 429, { error: 'Too many requests this hour.' })
 
