@@ -242,18 +242,38 @@ function clean(o) {
   if (rec.tempF == null && tempC != null) rec.tempF = between(tempC * 1.8 + 32, -60, 140)
   var elevM = num(pick(o, ['elevationM']))
   if (rec.elevationFt == null && elevM != null) rec.elevationFt = between(elevM * 3.28084, 0, 30000)
+  // The exact moments the workout started and ended. The Shortcut cannot filter health
+  // samples by time of day, only by day, so it may send a whole day of samples: with
+  // their times, only the ones recorded during the workout are kept.
+  var startMs = Date.parse(String(pick(o, ['start', 'startDate', 'start_date'])))
+  var endMs = Date.parse(String(pick(o, ['end', 'endDate', 'end_date'])))
+  if (isNaN(endMs) && !isNaN(startMs) && rec.durationSec) endMs = startMs + rec.durationSec * 1000
+  function during(values, at) {
+    if (isNaN(startMs) || isNaN(endMs) || at.length !== values.length) return { v: values, t: at }
+    var v = [], t = []
+    for (var i = 0; i < values.length; i++) if (at[i] != null && at[i] >= startMs - 1000 && at[i] <= endMs + 1000) { v.push(values[i]); t.push(at[i]) }
+    return { v: v, t: t }
+  }
   // steps taken during the workout → cadence
   var steps = num(pick(o, ['steps']))
+  var stepRaw = numbers(pick(o, ['stepSamples']))
+  var stepAt = moments(pick(o, ['stepTimes']))
+  if (stepRaw.length && stepAt.length === stepRaw.length) {
+    var st = during(stepRaw, stepAt)
+    steps = st.v.length ? st.v.reduce(function (a, b) { return a + b }, 0) : null
+  }
   if (rec.avgCadenceSpm == null && steps != null && rec.durationSec) rec.avgCadenceSpm = between(steps / (rec.durationSec / 60), 30, 260)
   // heart-rate samples → time in zones (and the average, when it was not sent)
-  var hr = numbers(pick(o, ['hrSamples', 'heartRates'])).filter(function (v) { return v >= 30 && v <= 240 })
-  var hrAt = moments(pick(o, ['hrTimes']))
+  var hrIn = during(numbers(pick(o, ['hrSamples', 'heartRates'])), moments(pick(o, ['hrTimes'])))
+  var hr = [], hrAt = []
+  for (var hi = 0; hi < hrIn.v.length; hi++) if (hrIn.v[hi] >= 30 && hrIn.v[hi] <= 240) { hr.push(hrIn.v[hi]); if (hrIn.t.length === hrIn.v.length) hrAt.push(hrIn.t[hi]) }
   if (hr.length >= 5 && rec.durationSec) {
     rec.hrZoneSec = zoneSeconds(hr, hrAt, rec.durationSec)
     if (rec.avgHrBpm == null) rec.avgHrBpm = hr.reduce(function (a, b) { return a + b }, 0) / hr.length
   }
   // distance samples → mile splits
-  var splits = mileSplits(numbers(pick(o, ['distSamples'])), moments(pick(o, ['distTimes'])), rec.distanceMi, hr, hrAt)
+  var distIn = during(numbers(pick(o, ['distSamples'])), moments(pick(o, ['distTimes'])))
+  var splits = mileSplits(distIn.v, distIn.t, rec.distanceMi, hr, hrAt)
   if (splits) rec.splits = splits
   var lat = between(num(pick(o, ['lat', 'latitude'])), -90, 90)
   var lon = between(num(pick(o, ['lon', 'lng', 'longitude'])), -180, 180)
