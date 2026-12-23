@@ -139,3 +139,13 @@ docker exec n8n-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter cad
 
 Edit the Caddyfile in place, not with `sed -i`: Docker mounts that single file, and a
 replaced file is not seen by the container.
+
+## Sending a whole day of samples
+
+The Shortcuts "Find Health Samples" action can only filter by day, not by time of day
+("is between" two moments of the same day finds nothing). So the Shortcut asks for the
+samples of the workout's day (`Start Date is on` the workout's start date) and sends each
+list together with its times: `hrSamples` + `hrTimes`, `distSamples` + `distTimes`,
+`stepSamples` + `stepTimes`. The API keeps only the samples recorded between the
+workout's `start` and `end`, so `start` must carry its time zone offset
+(`2026-12-21T04:53:50-05:00`).
