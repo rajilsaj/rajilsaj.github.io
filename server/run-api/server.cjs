@@ -259,19 +259,57 @@ function clean(o) {
     for (var i = 0; i < values.length; i++) if (at[i] != null && at[i] >= startMs - 1000 && at[i] <= endMs + 1000) { v.push(values[i]); t.push(at[i]) }
     return { v: v, t: t }
   }
+  // Plain words on what was done with each list, sent back so the Shortcut can show it.
+  var info = []
   // steps taken during the workout → cadence
   var steps = num(pick(o, ['steps']))
   var stepRaw = numbers(pick(o, ['stepSamples']))
   var stepAt = moments(pick(o, ['stepTimes']))
-  if (stepRaw.length && stepAt.length === stepRaw.length) {
-    var st = during(stepRaw, stepAt)
-    steps = st.v.length ? st.v.reduce(function (a, b) { return a + b }, 0) : null
+  var stepSrc = pick(o, ['stepSources'])
+  stepSrc = Array.isArray(stepSrc) ? stepSrc.map(String) : typeof stepSrc === 'string' ? stepSrc.split(/\n/) : []
+  if (stepRaw.length) {
+    if (stepAt.length !== stepRaw.length || stepAt.some(function (t) { return t == null })) {
+      info.push('steps: ' + stepRaw.length + ' values but ' + stepAt.filter(function (t) { return t != null }).length + ' usable times in stepTimes, so they were not used')
+    } else if (isNaN(startMs) || isNaN(endMs)) {
+      info.push('steps: start has no time zone offset, so the samples could not be matched to the workout')
+    } else {
+      // The iPhone and the watch both count steps, so the raw list holds every step twice.
+      // Keep one device: the one named in stepSources with the most samples during the
+      // workout, or, without names, the larger of the two totals split by sample size.
+      var bySource = {}
+      var inRun = 0
+      for (var si = 0; si < stepRaw.length; si++) {
+        if (stepAt[si] < startMs - 1000 || stepAt[si] > endMs + 1000) continue
+        inRun++
+        var key = stepSrc.length === stepRaw.length ? stepSrc[si].trim() : stepRaw[si] <= 30 ? 'small samples' : 'large samples'
+        if (!bySource[key]) bySource[key] = { n: 0, sum: 0 }
+        bySource[key].n++
+        bySource[key].sum += stepRaw[si]
+      }
+      var names = Object.keys(bySource)
+      var best = null
+      names.forEach(function (k) {
+        var c = bySource[k]
+        var better = stepSrc.length === stepRaw.length ? !best || c.n > bySource[best].n : !best || c.sum > bySource[best].sum
+        if (better) best = k
+      })
+      steps = best ? bySource[best].sum : null
+      info.push('steps: ' + stepRaw.length + ' samples sent, ' + inRun + ' during the workout' +
+        (names.length > 1 ? ', from ' + names.length + ' groups (' + names.map(function (k) { return k + ': ' + Math.round(bySource[k].sum) }).join(', ') + '), kept ' + best : '') +
+        (steps != null ? ', ' + Math.round(steps) + ' steps' : ''))
+    }
   }
-  if (rec.avgCadenceSpm == null && steps != null && rec.durationSec) rec.avgCadenceSpm = between(steps / (rec.durationSec / 60), 30, 260)
+  if (rec.avgCadenceSpm == null && steps != null && rec.durationSec) {
+    var spm = steps / (rec.durationSec / 60)
+    rec.avgCadenceSpm = between(spm, 30, 260)
+    if (rec.avgCadenceSpm == null) info.push('steps: ' + Math.round(spm) + ' steps a minute is not believable, so it was not saved')
+  }
   // heart-rate samples → time in zones (and the average, when it was not sent)
   var hrIn = during(numbers(pick(o, ['hrSamples', 'heartRates'])), moments(pick(o, ['hrTimes'])))
   var hr = [], hrAt = []
   for (var hi = 0; hi < hrIn.v.length; hi++) if (hrIn.v[hi] >= 30 && hrIn.v[hi] <= 240) { hr.push(hrIn.v[hi]); if (hrIn.t.length === hrIn.v.length) hrAt.push(hrIn.t[hi]) }
+  var hrSent = numbers(pick(o, ['hrSamples', 'heartRates'])).length
+  if (hrSent) info.push('heart rate: ' + hrSent + ' samples sent, ' + hr.length + ' during the workout')
   if (hr.length >= 5 && rec.durationSec) {
     rec.hrZoneSec = zoneSeconds(hr, hrAt, rec.durationSec)
     if (rec.avgHrBpm == null) rec.avgHrBpm = hr.reduce(function (a, b) { return a + b }, 0) / hr.length
@@ -280,6 +318,8 @@ function clean(o) {
   var distIn = during(numbers(pick(o, ['distSamples'])), moments(pick(o, ['distTimes'])))
   var splits = mileSplits(distIn.v, distIn.t, rec.distanceMi, hr, hrAt)
   if (splits) rec.splits = splits
+  var distSent = numbers(pick(o, ['distSamples'])).length
+  if (distSent) info.push('distance: ' + distSent + ' samples sent, ' + distIn.v.length + ' during the workout, ' + (splits ? splits.length + ' mile splits' : 'no splits (the times are missing or the miles are not believable)'))
   var lat = between(num(pick(o, ['lat', 'latitude'])), -90, 90)
   var lon = between(num(pick(o, ['lon', 'lng', 'longitude'])), -180, 180)
   if (rec.distanceMi != null) rec.distanceMi = Math.round(rec.distanceMi * 100) / 100
@@ -289,7 +329,7 @@ function clean(o) {
   Object.keys(rec).forEach(function (k) { if (rec[k] == null) delete rec[k] })
   if (rec.durationSec == null) return { error: 'duration is missing (durationSec, durationMin or "h:mm:ss").' }
   rec.receivedAt = new Date().toISOString()
-  return { record: rec, lat: lat, lon: lon }
+  return { record: rec, lat: lat, lon: lon, info: info }
 }
 
 // ---------- http ----------
@@ -374,7 +414,8 @@ var server = http.createServer(function (req, res) {
       list.sort(function (a, b) { return a.start < b.start ? -1 : 1 })
       if (list.length > MAX_RECORDS) list = list.slice(list.length - MAX_RECORDS)
       try { save(list) } catch (e) { console.error(e); return send(res, 500, { error: 'Could not save.' }) }
-      send(res, before ? 200 : 201, { ok: true, updated: !!before, saved: rec, count: list.length })
+      if (out.info.length) console.log(out.info.join(' | '))
+      send(res, before ? 200 : 201, { ok: true, updated: !!before, info: out.info, saved: rec, count: list.length })
     }
     if (rec.tempF != null && rec.humidityPct != null) return store()
     weatherAt(rec.start, out.lat != null ? out.lat : LAT, out.lon != null ? out.lon : LON, function (w) {
