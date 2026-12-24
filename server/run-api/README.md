@@ -149,3 +149,13 @@ list together with its times: `hrSamples` + `hrTimes`, `distSamples` + `distTime
 `stepSamples` + `stepTimes`. The API keeps only the samples recorded between the
 workout's `start` and `end`, so `start` must carry its time zone offset
 (`2026-12-21T04:53:50-05:00`).
+
+## Filling in an earlier run
+
+The Actions "Find Workout" action can only filter by workout type, not by date, so the
+Shortcut always finds the latest run. To fill in an earlier run that is already saved
+(zones, cadence, splits), send that day's samples: in a copy of the Shortcut, set the
+three "Find Health Samples" boxes to `Start Date is on <that day>` and run it. When none
+of the samples falls inside the workout that was sent, the API adds them to the run(s)
+saved for the day the samples were recorded, and says so in `info`. The latest run is
+left as it was.

@@ -232,53 +232,19 @@ function airAt(start, lat, lon, cb) {
   })
 }
 
-function clean(o) {
-  if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'Send one JSON object.' }
-  var start = localMinute(pick(o, ['start', 'startDate', 'start_date']))
-  if (!start) return { error: 'start is missing. Use ISO 8601, for example 2026-12-21T05:36:00-05:00.' }
-  var type = kind(pick(o, ['type', 'workoutType', 'activity']))
-  if (!type) return { error: 'type must be a run, a walk or a bike ride.' }
-  var mi = num(pick(o, ['distanceMi', 'distance_mi', 'miles']))
-  var km = num(pick(o, ['distanceKm', 'distance_km', 'km']))
-  if (mi == null && km != null) mi = km / 1.609344
-  var rec = {
-    id: start,
-    type: type,
-    start: start,
-    end: localMinute(pick(o, ['end', 'endDate', 'end_date'])),
-    durationSec: between(seconds(o), 1, 48 * 3600),
-    distanceMi: between(mi, 0.01, 300),
-    activeCal: between(num(pick(o, ['activeCal', 'activeEnergy', 'calories'])), 1, 20000),
-    totalCal: between(num(pick(o, ['totalCal', 'totalEnergy'])), 1, 20000),
-    avgHrBpm: between(num(pick(o, ['avgHr', 'avgHrBpm', 'averageHeartRate'])), 30, 240),
-    elevationFt: between(num(pick(o, ['elevationFt', 'elevation'])), 0, 30000),
-    avgCadenceSpm: between(num(pick(o, ['avgCadence', 'avgCadenceSpm'])), 30, 260),
-    avgPowerW: between(num(pick(o, ['avgPower', 'avgPowerW'])), 1, 2000),
-    effort: between(num(pick(o, ['effort'])), 1, 10),
-    tempF: between(num(pick(o, ['tempF'])), -60, 140),
-    airQuality: between(num(pick(o, ['airQuality', 'aqi'])), 0, 500),
-    humidityPct: between(num(pick(o, ['humidityPct', 'humidity'])), 0, 100),
-    location: text(pick(o, ['location', 'place', 'city']), 60),
-    notes: text(pick(o, ['notes', 'note']), 600),
-  }
-  var tempC = num(pick(o, ['tempC']))
-  if (rec.tempF == null && tempC != null) rec.tempF = between(tempC * 1.8 + 32, -60, 140)
-  var elevM = num(pick(o, ['elevationM']))
-  if (rec.elevationFt == null && elevM != null) rec.elevationFt = between(elevM * 3.28084, 0, 30000)
+// Works out cadence, heart-rate zones and mile splits for one workout from the lists in `o`,
+// keeping only the samples recorded between startMs and endMs. Returns how many samples
+// were sent with usable times and how many fell inside the workout.
+function applySamples(rec, o, startMs, endMs, info) {
   // The exact moments the workout started and ended. The Shortcut cannot filter health
   // samples by time of day, only by day, so it may send a whole day of samples: with
   // their times, only the ones recorded during the workout are kept.
-  var startMs = Date.parse(String(pick(o, ['start', 'startDate', 'start_date'])))
-  var endMs = Date.parse(String(pick(o, ['end', 'endDate', 'end_date'])))
-  if (isNaN(endMs) && !isNaN(startMs) && rec.durationSec) endMs = startMs + rec.durationSec * 1000
   function during(values, at) {
     if (isNaN(startMs) || isNaN(endMs) || at.length !== values.length) return { v: values, t: at }
     var v = [], t = []
     for (var i = 0; i < values.length; i++) if (at[i] != null && at[i] >= startMs - 1000 && at[i] <= endMs + 1000) { v.push(values[i]); t.push(at[i]) }
     return { v: v, t: t }
   }
-  // Plain words on what was done with each list, sent back so the Shortcut can show it.
-  var info = []
   // steps taken during the workout → cadence
   var steps = num(pick(o, ['steps']))
   var stepRaw = numbers(pick(o, ['stepSamples']))
@@ -338,6 +304,60 @@ function clean(o) {
   if (splits) rec.splits = splits
   var distSent = numbers(pick(o, ['distSamples'])).length
   if (distSent) info.push('distance: ' + distSent + ' samples sent, ' + distIn.v.length + ' during the workout, ' + (splits ? splits.length + ' mile splits' : 'no splits (the times are missing or the miles are not believable)'))
+  var timed = 0, inside = 0
+  ;[[stepRaw, stepAt], [numbers(pick(o, ['hrSamples', 'heartRates'])), moments(pick(o, ['hrTimes']))], [numbers(pick(o, ['distSamples'])), moments(pick(o, ['distTimes']))]].forEach(function (pair) {
+    if (!pair[0].length || pair[1].length !== pair[0].length) return
+    for (var k = 0; k < pair[1].length; k++) {
+      if (pair[1][k] == null) continue
+      timed++
+      if (pair[1][k] >= startMs - 1000 && pair[1][k] <= endMs + 1000) inside++
+    }
+  })
+  return { timed: timed, inside: inside }
+}
+
+function clean(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'Send one JSON object.' }
+  var start = localMinute(pick(o, ['start', 'startDate', 'start_date']))
+  if (!start) return { error: 'start is missing. Use ISO 8601, for example 2026-12-21T05:36:00-05:00.' }
+  var type = kind(pick(o, ['type', 'workoutType', 'activity']))
+  if (!type) return { error: 'type must be a run, a walk or a bike ride.' }
+  var mi = num(pick(o, ['distanceMi', 'distance_mi', 'miles']))
+  var km = num(pick(o, ['distanceKm', 'distance_km', 'km']))
+  if (mi == null && km != null) mi = km / 1.609344
+  var rec = {
+    id: start,
+    type: type,
+    start: start,
+    end: localMinute(pick(o, ['end', 'endDate', 'end_date'])),
+    durationSec: between(seconds(o), 1, 48 * 3600),
+    distanceMi: between(mi, 0.01, 300),
+    activeCal: between(num(pick(o, ['activeCal', 'activeEnergy', 'calories'])), 1, 20000),
+    totalCal: between(num(pick(o, ['totalCal', 'totalEnergy'])), 1, 20000),
+    avgHrBpm: between(num(pick(o, ['avgHr', 'avgHrBpm', 'averageHeartRate'])), 30, 240),
+    elevationFt: between(num(pick(o, ['elevationFt', 'elevation'])), 0, 30000),
+    avgCadenceSpm: between(num(pick(o, ['avgCadence', 'avgCadenceSpm'])), 30, 260),
+    avgPowerW: between(num(pick(o, ['avgPower', 'avgPowerW'])), 1, 2000),
+    effort: between(num(pick(o, ['effort'])), 1, 10),
+    tempF: between(num(pick(o, ['tempF'])), -60, 140),
+    airQuality: between(num(pick(o, ['airQuality', 'aqi'])), 0, 500),
+    humidityPct: between(num(pick(o, ['humidityPct', 'humidity'])), 0, 100),
+    location: text(pick(o, ['location', 'place', 'city']), 60),
+    notes: text(pick(o, ['notes', 'note']), 600),
+  }
+  var tempC = num(pick(o, ['tempC']))
+  if (rec.tempF == null && tempC != null) rec.tempF = between(tempC * 1.8 + 32, -60, 140)
+  var elevM = num(pick(o, ['elevationM']))
+  if (rec.elevationFt == null && elevM != null) rec.elevationFt = between(elevM * 3.28084, 0, 30000)
+  // The exact moments the workout started and ended. The Shortcut cannot filter health
+  // samples by time of day, only by day, so it may send a whole day of samples: with
+  // their times, only the ones recorded during the workout are kept.
+  var startMs = Date.parse(String(pick(o, ['start', 'startDate', 'start_date'])))
+  var endMs = Date.parse(String(pick(o, ['end', 'endDate', 'end_date'])))
+  if (isNaN(endMs) && !isNaN(startMs) && rec.durationSec) endMs = startMs + rec.durationSec * 1000
+  // Plain words on what was done with each list, sent back so the Shortcut can show it.
+  var info = []
+  var fit = applySamples(rec, o, startMs, endMs, info)
   var lat = between(num(pick(o, ['lat', 'latitude'])), -90, 90)
   var lon = between(num(pick(o, ['lon', 'lng', 'longitude'])), -180, 180)
   if (rec.distanceMi != null) rec.distanceMi = Math.round(rec.distanceMi * 100) / 100
@@ -347,7 +367,7 @@ function clean(o) {
   Object.keys(rec).forEach(function (k) { if (rec[k] == null) delete rec[k] })
   if (rec.durationSec == null) return { error: 'duration is missing (durationSec, durationMin or "h:mm:ss").' }
   rec.receivedAt = new Date().toISOString()
-  return { record: rec, lat: lat, lon: lon, info: info }
+  return { record: rec, lat: lat, lon: lon, info: info, fit: fit, raw: o }
 }
 
 // ---------- http ----------
@@ -422,38 +442,74 @@ var server = http.createServer(function (req, res) {
     var out = clean(data)
     if (out.error) return send(res, 400, { error: out.error })
     var rec = out.record
-    var before = load().filter(function (w) { return w.id === rec.id })[0]
+    var stored = load()
+    var before = stored.filter(function (w) { return w.id === rec.id })[0]
     // sending a workout again replaces it, but details that the new copy leaves out are kept
     if (before) Object.keys(before).forEach(function (k) { if (rec[k] == null) rec[k] = before[k] })
     if (!rec.location && out.lat == null) rec.location = PLACE
+
+    // Samples from another day: when none of them falls inside the workout that was sent,
+    // they are for an earlier run. Add them to the saved run(s) of the day they were recorded.
+    var extras = []
+    if (out.fit.timed > 0 && out.fit.inside === 0) {
+      var firstTime = String(pick(out.raw, ['hrTimes', 'stepTimes', 'distTimes']) || '').split(/[\n;]+/)[0].trim()
+      var stamp = firstTime.match(/^(\d{4}-\d{2}-\d{2})T.*?(Z|[+-]\d{2}:?\d{2})$/)
+      if (stamp) {
+        var zone = stamp[2] === 'Z' ? 'Z' : stamp[2].length === 5 ? stamp[2].slice(0, 3) + ':' + stamp[2].slice(3) : stamp[2]
+        stored.forEach(function (w) {
+          if (w.id === rec.id || w.start.slice(0, 10) !== stamp[1] || !w.durationSec) return
+          var sMs = Date.parse(w.start + ':00' + zone)
+          var eMs = w.end ? Date.parse(w.end + ':59' + zone) : sMs + w.durationSec * 1000
+          if (isNaN(sMs) || isNaN(eMs)) return
+          var copy = JSON.parse(JSON.stringify(w))
+          delete copy.avgCadenceSpm
+          var said = []
+          var got = applySamples(copy, out.raw, sMs, eMs, said)
+          if (got.inside === 0) return
+          if (copy.avgCadenceSpm == null && w.avgCadenceSpm != null) copy.avgCadenceSpm = w.avgCadenceSpm
+          ;['avgHrBpm', 'avgCadenceSpm'].forEach(function (k) { if (copy[k] != null) copy[k] = Math.round(copy[k]) })
+          extras.push(copy)
+          out.info.push('these samples are from ' + stamp[1] + ', so they were added to the saved run of ' + w.start.slice(11) + ' that day')
+          said.forEach(function (line) { out.info.push('  ' + line) })
+        })
+        if (!extras.length) out.info.push('these samples are from ' + stamp[1] + ', but no run is saved for that day, so they were not used')
+      }
+    }
+
     function store() {
-      var list = load().filter(function (w) { return w.id !== rec.id })
-      list.push(rec)
+      var touched = [rec].concat(extras)
+      var ids = touched.map(function (w) { return w.id })
+      var list = load().filter(function (w) { return ids.indexOf(w.id) < 0 }).concat(touched)
       list.sort(function (a, b) { return a.start < b.start ? -1 : 1 })
       if (list.length > MAX_RECORDS) list = list.slice(list.length - MAX_RECORDS)
       try { save(list) } catch (e) { console.error(e); return send(res, 500, { error: 'Could not save.' }) }
       if (out.info.length) console.log(out.info.join(' | '))
-      send(res, before ? 200 : 201, { ok: true, updated: !!before, info: out.info, saved: rec, count: list.length })
+      send(res, before ? 200 : 201, { ok: true, updated: !!before, info: out.info, saved: rec, alsoUpdated: extras.length ? extras : undefined, count: list.length })
     }
-    // look up what is still missing, both at once, then save
+    // look up what is still missing (weather, air quality) for every run touched, all at once, then save
     var where = [out.lat != null ? out.lat : LAT, out.lon != null ? out.lon : LON]
-    var waiting = 0
+    var waiting = 1
     function one() { if (--waiting === 0) store() }
-    var needWeather = rec.tempF == null || rec.humidityPct == null
-    var needAir = rec.airQuality == null
-    if (!needWeather && !needAir) return store()
-    waiting = (needWeather ? 1 : 0) + (needAir ? 1 : 0)
-    if (needWeather) weatherAt(rec.start, where[0], where[1], function (w) {
-      if (w) {
-        if (rec.tempF == null && isFinite(w.tempF)) rec.tempF = w.tempF
-        if (rec.humidityPct == null && isFinite(w.humidityPct)) rec.humidityPct = w.humidityPct
+    ;[rec].concat(extras).forEach(function (w) {
+      if (w.tempF == null || w.humidityPct == null) {
+        waiting++
+        weatherAt(w.start, where[0], where[1], function (r) {
+          if (r) {
+            if (w.tempF == null && isFinite(r.tempF)) w.tempF = r.tempF
+            if (w.humidityPct == null && isFinite(r.humidityPct)) w.humidityPct = r.humidityPct
+          }
+          one()
+        })
       }
-      one()
+      if (w.airQuality == null) {
+        waiting++
+        airAt(w.start, where[0], where[1], function (aqi) {
+          if (aqi != null) w.airQuality = aqi
+          one()
+        })
+      }
     })
-    if (needAir) airAt(rec.start, where[0], where[1], function (aqi) {
-      if (aqi != null) rec.airQuality = aqi
-      one()
-    })
+    one()
   })
 })
 server.listen(PORT, HOST, function () {
