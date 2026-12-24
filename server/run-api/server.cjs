@@ -31,6 +31,7 @@ var PLACE = process.env.RUN_API_PLACE || 'Fayetteville'
 var LAT = Number(process.env.RUN_API_LAT || 35.05)
 var LON = Number(process.env.RUN_API_LON || -78.88)
 var WEATHER_URL = process.env.RUN_API_WEATHER_URL || 'https://api.open-meteo.com/v1/forecast'
+var AIR_URL = process.env.RUN_API_AIR_URL || 'https://air-quality-api.open-meteo.com/v1/air-quality'
 // Heart-rate zone upper limits in bpm (zone 5 is everything above the last one).
 // Same zones as HR_ZONES in src/data/runs.ts.
 var ZONE_MAX = (process.env.RUN_API_ZONES || '132,145,157,170').split(',').map(Number)
@@ -184,15 +185,17 @@ function mileSplits(dist, at, distanceMi, hrBpm, hrAt) {
 }
 // Temperature and humidity at the hour the workout started, from Open-Meteo (free, no key).
 // Any failure just means no weather: it never blocks saving the workout.
-function weatherAt(start, lat, lon, cb) {
+// One hourly lookup at Open-Meteo: the row for the hour the workout started, or null.
+// Any failure just means no value: it never blocks saving the workout.
+function hourly(base, fields, extra, start, lat, lon, cb) {
   var days = Math.ceil((Date.now() - Date.parse(start + ':00Z')) / 86400000) + 1
   if (!(days >= 0 && days <= 90)) return cb(null)
-  var url = WEATHER_URL + '?latitude=' + lat + '&longitude=' + lon +
-    '&hourly=temperature_2m,relative_humidity_2m&temperature_unit=fahrenheit&timezone=auto&forecast_days=1&past_days=' + Math.max(1, days)
+  var url = base + '?latitude=' + lat + '&longitude=' + lon + '&hourly=' + fields.join(',') + extra +
+    '&timezone=auto&forecast_days=1&past_days=' + Math.max(1, days)
   var finished = false
   var req = null
   // A hard limit on the whole lookup. The request's own timeout does not cover the DNS
-  // lookup or a connection that never opens, and a workout must never wait on the weather.
+  // lookup or a connection that never opens, and a workout must never wait on it.
   var guard = setTimeout(function () { if (req) req.destroy(); end(null) }, 4000)
   function end(v) { if (!finished) { finished = true; clearTimeout(guard); cb(v) } }
   try {
@@ -206,13 +209,27 @@ function weatherAt(start, lat, lon, cb) {
           var h = JSON.parse(body).hourly
           var i = h.time.indexOf(start.slice(0, 13) + ':00')
           if (i < 0) return end(null)
-          end({ tempF: Math.round(h.temperature_2m[i]), humidityPct: Math.round(h.relative_humidity_2m[i]) })
+          var row = {}
+          fields.forEach(function (f) { row[f] = h[f] ? h[f][i] : null })
+          end(row)
         } catch (e) { end(null) }
       })
       res.on('error', function () { end(null) })
     })
     req.on('error', function () { end(null) })
   } catch (e) { end(null) }
+}
+// Temperature and humidity at the hour the workout started.
+function weatherAt(start, lat, lon, cb) {
+  hourly(WEATHER_URL, ['temperature_2m', 'relative_humidity_2m'], '&temperature_unit=fahrenheit', start, lat, lon, function (r) {
+    cb(r ? { tempF: Math.round(r.temperature_2m), humidityPct: Math.round(r.relative_humidity_2m) } : null)
+  })
+}
+// Air quality (US index, 0 to 500) at the hour the workout started.
+function airAt(start, lat, lon, cb) {
+  hourly(AIR_URL, ['us_aqi'], '', start, lat, lon, function (r) {
+    cb(r && typeof r.us_aqi === 'number' && isFinite(r.us_aqi) ? Math.round(r.us_aqi) : null)
+  })
 }
 
 function clean(o) {
@@ -239,6 +256,7 @@ function clean(o) {
     avgPowerW: between(num(pick(o, ['avgPower', 'avgPowerW'])), 1, 2000),
     effort: between(num(pick(o, ['effort'])), 1, 10),
     tempF: between(num(pick(o, ['tempF'])), -60, 140),
+    airQuality: between(num(pick(o, ['airQuality', 'aqi'])), 0, 500),
     humidityPct: between(num(pick(o, ['humidityPct', 'humidity'])), 0, 100),
     location: text(pick(o, ['location', 'place', 'city']), 60),
     notes: text(pick(o, ['notes', 'note']), 600),
@@ -323,7 +341,7 @@ function clean(o) {
   var lat = between(num(pick(o, ['lat', 'latitude'])), -90, 90)
   var lon = between(num(pick(o, ['lon', 'lng', 'longitude'])), -180, 180)
   if (rec.distanceMi != null) rec.distanceMi = Math.round(rec.distanceMi * 100) / 100
-  ;['activeCal', 'totalCal', 'avgHrBpm', 'elevationFt', 'avgCadenceSpm', 'avgPowerW', 'effort', 'tempF', 'humidityPct'].forEach(function (k) {
+  ;['activeCal', 'totalCal', 'avgHrBpm', 'elevationFt', 'avgCadenceSpm', 'avgPowerW', 'effort', 'tempF', 'humidityPct', 'airQuality'].forEach(function (k) {
     if (rec[k] != null) rec[k] = Math.round(rec[k])
   })
   Object.keys(rec).forEach(function (k) { if (rec[k] == null) delete rec[k] })
@@ -417,13 +435,24 @@ var server = http.createServer(function (req, res) {
       if (out.info.length) console.log(out.info.join(' | '))
       send(res, before ? 200 : 201, { ok: true, updated: !!before, info: out.info, saved: rec, count: list.length })
     }
-    if (rec.tempF != null && rec.humidityPct != null) return store()
-    weatherAt(rec.start, out.lat != null ? out.lat : LAT, out.lon != null ? out.lon : LON, function (w) {
+    // look up what is still missing, both at once, then save
+    var where = [out.lat != null ? out.lat : LAT, out.lon != null ? out.lon : LON]
+    var waiting = 0
+    function one() { if (--waiting === 0) store() }
+    var needWeather = rec.tempF == null || rec.humidityPct == null
+    var needAir = rec.airQuality == null
+    if (!needWeather && !needAir) return store()
+    waiting = (needWeather ? 1 : 0) + (needAir ? 1 : 0)
+    if (needWeather) weatherAt(rec.start, where[0], where[1], function (w) {
       if (w) {
         if (rec.tempF == null && isFinite(w.tempF)) rec.tempF = w.tempF
         if (rec.humidityPct == null && isFinite(w.humidityPct)) rec.humidityPct = w.humidityPct
       }
-      store()
+      one()
+    })
+    if (needAir) airAt(rec.start, where[0], where[1], function (aqi) {
+      if (aqi != null) rec.airQuality = aqi
+      one()
     })
   })
 })

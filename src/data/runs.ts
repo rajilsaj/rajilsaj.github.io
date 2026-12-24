@@ -46,6 +46,8 @@ export type Run = {
   /** Weather at the start of the run */
   tempF?: number
   humidityPct?: number
+  /** Air quality (US index) at the start of the run, looked up by the run API */
+  airQuality?: number
   /** Per-mile splits from the Splits screen: time for that mile ('mm:ss') and average heart rate */
   splits?: { time: string; hr?: number }[]
   notes?: string
