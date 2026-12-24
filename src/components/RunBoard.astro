@@ -1148,7 +1148,7 @@ const evInfo = evDays.map((d) => {
                       <td colspan="8">
                         {r && (
                           <p class="dt-meta">
-                            {[r.time, r.location, r.tempF != null && `${r.tempF}°F`, r.humidityPct != null && `${r.humidityPct}% humidity`, r.effort != null && `effort ${r.effort} · ${effortLabel(r.effort).toLowerCase()}`].filter(Boolean).join(' · ')}
+                            {[r.time, r.location, r.tempF != null && `${r.tempF}°F`, r.humidityPct != null && `${r.humidityPct}% humidity`, r.airQuality != null && `air quality ${r.airQuality}`, r.effort != null && `effort ${r.effort} · ${effortLabel(r.effort).toLowerCase()}`].filter(Boolean).join(' · ')}
                           </p>
                         )}
                         {r?.notes && <p class="dt-note">{r.notes}</p>}

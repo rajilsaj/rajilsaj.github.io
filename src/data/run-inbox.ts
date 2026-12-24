@@ -26,6 +26,7 @@ type Received = {
   effort?: number
   tempF?: number
   humidityPct?: number
+  airQuality?: number
   location?: string
   notes?: string
   /** Seconds in heart-rate zones 1–5, worked out by the API from the heart-rate samples */
@@ -60,6 +61,7 @@ const extras = (w: Received) => ({
   effort: w.effort,
   tempF: w.tempF,
   humidityPct: w.humidityPct,
+  airQuality: w.airQuality,
   notes: w.notes,
 })
 
