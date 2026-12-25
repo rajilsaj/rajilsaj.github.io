@@ -11,6 +11,11 @@
 //   RUN_API_TOKEN  required. Sent by the Shortcut as "Authorization: Bearer <token>".
 //   RUN_API_FILE   where the data lives (default /var/lib/rajil-run-api/workouts.json)
 //   RUN_API_PORT   default 8788. Listens on 127.0.0.1 only; Caddy forwards /api/run/* to it.
+//   RUN_API_GITHUB_TOKEN  optional. A GitHub token that may start the site's deploy workflow.
+//                  With it, every saved or removed workout rebuilds rajil.me right away
+//                  (within about 2 minutes) instead of waiting for the scheduled build.
+//   RUN_API_TZ     the runner's time zone, to tell today's run from an older one
+//                  (default America/New_York).
 'use strict'
 var http = require('http')
 var https = require('https')
@@ -36,6 +41,12 @@ var AIR_URL = process.env.RUN_API_AIR_URL || 'https://air-quality-api.open-meteo
 // Same zones as HR_ZONES in src/data/runs.ts.
 var ZONE_MAX = (process.env.RUN_API_ZONES || '132,145,157,170').split(',').map(Number)
 
+var GH_TOKEN = process.env.RUN_API_GITHUB_TOKEN || ''
+var GH_REPO = process.env.RUN_API_GITHUB_REPO || 'rajilsaj/rajilsaj.github.io'
+var GH_WORKFLOW = process.env.RUN_API_GITHUB_WORKFLOW || 'deploy-hetzner.yml'
+var REBUILD_WAIT_MS = Number(process.env.RUN_API_REBUILD_WAIT || 30) * 1000 // sends close together make one build
+var TZ = process.env.RUN_API_TZ || 'America/New_York'
+
 if (TOKEN.length < 24) {
   console.error('RUN_API_TOKEN is missing or shorter than 24 characters. Refusing to start.')
   process.exit(1)
@@ -55,6 +66,57 @@ function save(list) {
   var tmp = FILE + '.tmp'
   fs.writeFileSync(tmp, JSON.stringify(list, null, 2) + '\n')
   fs.renameSync(tmp, FILE) // swap in one step so a crash never leaves half a file
+}
+
+// ---------- rebuilding the site when the data changes ----------
+// Starts the GitHub Actions deploy, which pulls the workouts and publishes /run.
+// Several sends in a row (a Shortcut run twice) wait together and make one build.
+var rebuildTimer = null
+function rebuildSoon(why) {
+  if (!GH_TOKEN) {
+    console.log('rebuild: no RUN_API_GITHUB_TOKEN, so the page updates at the next scheduled build')
+    return false
+  }
+  clearTimeout(rebuildTimer)
+  rebuildTimer = setTimeout(function () {
+    rebuildTimer = null
+    var body = JSON.stringify({ ref: 'main' })
+    var req = https.request(
+      {
+        method: 'POST',
+        host: 'api.github.com',
+        path: '/repos/' + GH_REPO + '/actions/workflows/' + GH_WORKFLOW + '/dispatches',
+        headers: {
+          Authorization: 'Bearer ' + GH_TOKEN,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'rajil-run-api',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(body),
+        },
+        timeout: 15000,
+      },
+      function (res) {
+        var text = ''
+        res.on('data', function (c) { text += c })
+        res.on('end', function () {
+          if (res.statusCode === 204) console.log('rebuild: started (' + why + ')')
+          else console.log('rebuild: GitHub answered ' + res.statusCode + ' ' + text.slice(0, 200))
+        })
+      }
+    )
+    req.on('timeout', function () { req.destroy(new Error('no answer in 15 s')) })
+    req.on('error', function (e) { console.log('rebuild: could not reach GitHub: ' + e.message) })
+    req.end(body)
+  }, REBUILD_WAIT_MS)
+  return true
+}
+
+// today's date where the runner lives, as YYYY-MM-DD
+function today() {
+  var parts = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
+  var get = function (t) { return parts.filter(function (p) { return p.type === t })[0].value }
+  return get('year') + '-' + get('month') + '-' + get('day')
 }
 
 // ---------- reading what the Shortcut sends ----------
@@ -432,7 +494,8 @@ var server = http.createServer(function (req, res) {
     var after = before.filter(function (w) { return w.id !== id })
     if (after.length === before.length) return send(res, 404, { error: 'No workout with that id.' })
     save(after)
-    return send(res, 200, { ok: true, removed: id, count: after.length })
+    var rebuilding = rebuildSoon('removed ' + id)
+    return send(res, 200, { ok: true, removed: id, count: after.length, page: rebuilding ? 'rajil.me/run updates in about 2 minutes' : 'rajil.me/run updates at the next scheduled build' })
   }
 
   readBody(req, function (err, text) {
@@ -483,8 +546,17 @@ var server = http.createServer(function (req, res) {
       list.sort(function (a, b) { return a.start < b.start ? -1 : 1 })
       if (list.length > MAX_RECORDS) list = list.slice(list.length - MAX_RECORDS)
       try { save(list) } catch (e) { console.error(e); return send(res, 500, { error: 'Could not save.' }) }
+      // The Shortcut sends the latest workout in Apple Health. If that is an older run that
+      // was already saved, today's run has not reached Apple Health yet: say so plainly.
+      var day = rec.start.slice(0, 10)
+      var warning
+      if (before && day < today()) {
+        warning = 'This is the run of ' + day + ', which was already saved. Today\'s run is not in Apple Health yet: wait until it shows in the Fitness app, then run the Shortcut again.'
+        out.info.unshift(warning)
+      }
       if (out.info.length) console.log(out.info.join(' | '))
-      send(res, before ? 200 : 201, { ok: true, updated: !!before, info: out.info, saved: rec, alsoUpdated: extras.length ? extras : undefined, count: list.length })
+      var rebuilding = rebuildSoon((before ? 'updated ' : 'saved ') + rec.id)
+      send(res, before ? 200 : 201, { ok: true, updated: !!before, warning: warning, page: rebuilding ? 'rajil.me/run updates in about 2 minutes' : 'rajil.me/run updates at the next scheduled build', info: out.info, saved: rec, alsoUpdated: extras.length ? extras : undefined, count: list.length })
     }
     // look up what is still missing (weather, air quality) for every run touched, all at once, then save
     var where = [out.lat != null ? out.lat : LAT, out.lon != null ? out.lon : LON]

@@ -93,6 +93,26 @@ and the received copy steps aside.
 The names of the workout details differ a little between iOS versions. Step 7 is there
 so you can see at once if a value did not come through.
 
+## Rebuilding the page as soon as a run arrives
+
+GitHub runs the scheduled build only every few hours, so the API starts the deploy itself
+after every saved or removed workout (sends within 30 seconds of each other make one
+build). The page then updates in about 2 minutes. This needs a GitHub token on the server:
+
+1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.
+   Repository access: only `rajilsaj/rajilsaj.github.io`. Permissions: **Actions: Read and
+   write** (nothing else).
+2. On the server, add it to `/etc/rajil-run-api.env` (never paste it anywhere else):
+   `RUN_API_GITHUB_TOKEN=github_pat_...`
+3. Update and restart: `sudo bash setup.sh`, then check
+   `journalctl -u rajil-run-api -f` while you run the Shortcut: you should see
+   `rebuild: started`.
+
+Without the token everything works as before; the page waits for the scheduled build.
+
+The answer to the Shortcut also says when the workout it sent is an older run that was
+already saved (`warning`): that means today's run is not in Apple Health yet.
+
 ## More details a workout can carry
 
 Besides the fields above, the API accepts:

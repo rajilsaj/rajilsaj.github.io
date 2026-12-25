@@ -850,6 +850,11 @@ export const weights: Weight[] = [
   { date: '2026-10-31', lb: 149 },
   { date: '2026-11-02', lb: 149 },
   { date: '2026-11-03', lb: 150 },
+  { date: '2026-12-21', lb: 151.4 },
+  { date: '2026-12-22', lb: 151.4 },
+  { date: '2026-12-23', lb: 151.4 },
+  { date: '2026-12-24', lb: 151.4 },
+  { date: '2026-12-25', lb: 151.4 },
 ]
 
 /** Push-up log. One entry per day, total push-ups done that day. */
