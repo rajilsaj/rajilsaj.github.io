@@ -16,11 +16,13 @@ const toc = [
   { id: 'advice', label: 'Advice' },
 ]
 
-// Every public address on the site. Pages marked noindex (private pages, client demos) are left out on purpose.
+// Every public address on the site. Private pages and client demos (noindex) are left out on purpose;
+// the Harada goal charts are noindex too, but listed here because Rajil wants them findable from this page.
 const pages = [
   { path: '/posts', what: 'the blog' },
   { path: '/projects', what: 'the projects shelf' },
   { path: '/ialab', what: 'IA Lab, the tools for the AI training in Brazzaville' },
+  { path: '/projects/ia-lab', what: 'the IA Lab project page: vision, budget and the 2027 plan' },
   { path: '/run', what: 'the running log: Season 2, one year day by day' },
   { path: '/run/90', what: 'Season 1 of the running log, the 90-day challenge, archived' },
   { path: '/path', what: 'career paths: pay against time in school' },
@@ -28,8 +30,15 @@ const pages = [
   { path: '/reading', what: 'the books I have read' },
   { path: '/kprep', what: 'a study tracker for the Kaplan nursing admission test' },
   { path: '/test', what: 'Chronotype Lab: which sleeper are you?' },
+  { path: '/harada/', what: 'my 2027 goals, each planned with a Harada 64 chart' },
+  { path: '/harada/car/', what: 'Harada chart: buy a $15,000 car by June 2027' },
+  { path: '/harada/river-rage/', what: 'Harada chart: run the River Rage Double, November 2027' },
+  { path: '/harada/swim/', what: 'Harada chart: swim 100 meters nonstop by August 31, 2027' },
+  { path: '/harada/photo/', what: 'Harada chart: become a nature photographer' },
+  { path: '/harada/crna/', what: 'Harada chart: become a CRNA by 2034' },
   { path: '/about', what: 'about me' },
   { path: '/contact', what: 'ways to reach me' },
+  { path: '/colophon', what: 'this page' },
   { path: '/rss.xml', what: 'the blog feed' },
 ]
 
@@ -141,6 +150,11 @@ const dark = [
         <li>
           <strong>Social cards:</strong> preview images are drawn during the build with
           <a href="https://github.com/vercel/satori">Satori</a>.
+        </li>
+        <li>
+          <strong>Harada charts:</strong> the <a href="/harada/">goal charts</a> are plain HTML
+          pages kept outside this site’s code and served by Caddy from their own folder. Your
+          ticks are saved in your own browser, nowhere else.
         </li>
         <li>
           <strong>Small backends:</strong> where a page has to save something,
