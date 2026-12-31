@@ -1,5 +1,6 @@
-// Projects shown on rajil.me/projects, like apps in an app store.
-// Each project gets an icon from its `type`. Click an icon to open /projects/<slug>.
+// Projects shown on rajil.me/projects as a dated list grouped by year (newest first):
+//   2026-12-19: IA Lab, tagline; link, link
+// `date` (YYYY-MM-DD) sets the line's date; without it, `year` is used. Click a name to open /projects/<slug>.
 //
 // To add a project: copy one block below, change the slug (used in the URL),
 //    pick a type from PROJECT_TYPES, and fill in the rest.
@@ -24,6 +25,7 @@ export interface Project {
   stack?: string[]
   status?: 'Live' | 'In progress' | 'Prototype' | 'Archived'
   year?: number
+  date?: string // YYYY-MM-DD shown on rajil.me/projects (grouped by year, newest first)
   logo?: string // image in public/, shown at the top of the project page instead of the orange icon
   links?: { label: string; url: string }[]
   demo?: boolean // true = placeholder project
@@ -99,5 +101,6 @@ export const projects: Project[] = [
     stack: ['AI', 'Training'],
     status: 'Live',
     year: 2026,
+    date: '2026-12-19',
   },
 ]
