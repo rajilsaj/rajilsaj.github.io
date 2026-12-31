@@ -58,6 +58,8 @@ async function saveImage(url) {
 
 export async function pageToMarkdown(notion, id) {
   const n2m = new NotionToMarkdown({ notionClient: notion, config: { parseChildPages: false } })
+  // child databases (e.g. « Projets ia.lab (checklist) », fed by rajil.me/checklist) stay private in Notion
+  n2m.setCustomTransformer('child_database', async () => '')
   // keep images as files on the site
   n2m.setCustomTransformer('image', async (block) => {
     const img = block.image
