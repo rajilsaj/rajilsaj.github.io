@@ -147,9 +147,14 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
     <a href="/projects">{t.all}</a>
     {
       notionUrl ? (
-        <a class="edit-link" href={notionUrl} target="_blank" rel="noopener">
-          {t.editNotion}
-        </a>
+        <>
+          <a class="edit-link" href={`${here}?edit`}>
+            {t.edit}
+          </a>
+          <a class="edit-link" href={notionUrl} target="_blank" rel="noopener">
+            {t.editNotion}
+          </a>
+        </>
       ) : (
         <a class="edit-link" href={`${here}?edit`}>
           {t.edit}
@@ -236,10 +241,161 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
   const BRANCH = 'main'
   const FILE = root.dataset.file!
 
-  // Pages that come from Notion are edited in Notion: /edit sends you there.
+  // Pages that come from Notion are edited right here and saved straight into Notion (rajil.me/notion-edit, owner only);
+  // the site rebuilds itself a few minutes later (notion-watch workflow).
   const wantsEdit = new URLSearchParams(location.search).has('edit') || location.hash === '#edit'
-  if (wantsEdit && root.dataset.notion) location.replace(root.dataset.notion)
+  if (wantsEdit && root.dataset.notion) startNotionEditing()
   else if (wantsEdit) startEditing()
+
+  function startNotionEditing() {
+    const fr = document.documentElement.lang === 'fr' || root.closest('[lang="fr"]') !== null || /\/fr\/?$/.test(location.pathname) || root.dataset.file?.includes('/fr/')
+    const T = fr
+      ? { edit: 'Modification — cliquez sur un texte pour le changer.', unsaved: 'Modifications non enregistrées', saving: 'Enregistrement dans Notion…',
+          save: 'Enregistrer dans Notion', discard: 'Annuler', none: 'Rien à enregistrer.', signin: 'Connectez-vous avec Google pour modifier (nouvel onglet), puis revenez.',
+          saved: (n: number) => `Enregistré dans Notion (${n}). La page se met à jour d’ici 5 à 10 minutes.`, miss: (n: number) => `${n} bloc(s) introuvable(s) dans Notion — modifiez-les dans Notion.`,
+          fail: 'Échec de l’enregistrement : ' }
+      : { edit: 'Editing — click any text to change it.', unsaved: 'Unsaved changes', saving: 'Saving to Notion…', save: 'Save to Notion', discard: 'Discard',
+          none: 'Nothing to save.', signin: 'Sign in with Google to edit (new tab), then come back.', saved: (n: number) => `Saved to Notion (${n}). The page updates within 5–10 minutes.`,
+          miss: (n: number) => `${n} block(s) not found in Notion — edit them in Notion.`, fail: 'Could not save: ' }
+    const pageId = (root.dataset.notion || '').replace(/-/g, '').match(/[0-9a-f]{32}(?=[^0-9a-f]*$)/i)?.[0] ?? ''
+    const editbar = document.getElementById('editbar')!
+    const status = document.getElementById('edit-status')!
+    const saveBtn = document.getElementById('edit-save') as HTMLButtonElement
+    const cancelBtn = document.getElementById('edit-cancel') as HTMLButtonElement
+    document.getElementById('edit-pending')!.hidden = true
+    saveBtn.textContent = T.save
+    cancelBtn.textContent = T.discard
+    editbar.hidden = false
+    const norm = (x: string) => x.replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase()
+    const signinLink = () => {
+      status.textContent = ''
+      const a = document.createElement('a')
+      a.href = `/signin?r=${encodeURIComponent(location.pathname + '?edit')}`
+      a.target = '_blank'
+      a.textContent = T.signin
+      a.style.color = 'inherit'
+      status.appendChild(a)
+    }
+    fetch('/notion-edit/check', { cache: 'no-store' }).then((r) => {
+      if (r.status === 401) signinLink()
+    })
+    // keep the session open while editing
+    setInterval(() => fetch('/notion-edit/check', { cache: 'no-store' }).catch(() => {}), 4 * 60e3)
+
+    document.body.classList.add('editing')
+    body.querySelectorAll('h2 > a, h3 > a, h4 > a').forEach((a) => a.replaceWith(...a.childNodes))
+    // one editable element per Notion text block (paragraphs, headings, list items, quotes), tables excluded
+    const blocks = [...body.querySelectorAll<HTMLElement>('p, li, h2, h3, h4, h5, blockquote')].filter(
+      (el) => !el.closest('table') && !el.querySelector('p, li, ul, ol, table, h2, h3, h4, blockquote'),
+    )
+    const seen = new Map<string, number>()
+    const orig = blocks.map((el) => {
+      const texte = el.textContent ?? ''
+      const k = norm(texte)
+      const n = seen.get(k) ?? 0
+      seen.set(k, n + 1)
+      return { texte, n, html: el.innerHTML }
+    })
+    blocks.forEach((el) => {
+      el.contentEditable = 'true'
+      el.addEventListener('input', () => (status.textContent = T.unsaved))
+    })
+    status.textContent = T.edit
+    // bubble: only inline formatting here (bold, italic, link)
+    const bubble = document.getElementById('bubble')!
+    bubble.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.hidden = !['bold', 'italic', 'link'].includes(b.dataset.cmd ?? '')))
+    bubble.hidden = false
+    document.addEventListener('selectionchange', () => {
+      const sel = document.getSelection()
+      if (!sel || sel.isCollapsed || !body.contains(sel.anchorNode)) return bubble.classList.remove('show')
+      const r = sel.getRangeAt(0).getBoundingClientRect()
+      bubble.style.top = `${window.scrollY + r.top - 46}px`
+      bubble.style.left = `${window.scrollX + r.left + r.width / 2}px`
+      bubble.classList.add('show')
+    })
+    bubble.addEventListener('mousedown', (e) => e.preventDefault())
+    bubble.addEventListener('click', (e) => {
+      const cmd = (e.target as HTMLElement).closest('button')?.dataset.cmd
+      if (cmd === 'bold' || cmd === 'italic') document.execCommand(cmd)
+      else if (cmd === 'link') {
+        const url = prompt('https://…')
+        if (url) document.execCommand('createLink', false, url)
+      }
+      status.textContent = T.unsaved
+    })
+    // the text of one element -> Notion rich text segments (bold, italic, underline, strikethrough, code, link)
+    type Seg = { t: string; b?: boolean; i?: boolean; u?: boolean; s?: boolean; c?: boolean; href?: string }
+    const segments = (el: HTMLElement) => {
+      const out: Seg[] = []
+      const walk = (n: Node, a: Omit<Seg, 't'>) => {
+        if (n.nodeType === Node.TEXT_NODE) return n.textContent && out.push({ t: n.textContent, ...a })
+        if (!(n instanceof HTMLElement)) return
+        const tag = n.tagName
+        if (tag === 'BR') return out.push({ t: '\n', ...a })
+        const b = { ...a }
+        if (tag === 'B' || tag === 'STRONG') b.b = true
+        if (tag === 'I' || tag === 'EM') b.i = true
+        if (tag === 'U') b.u = true
+        if (tag === 'S' || tag === 'DEL' || tag === 'STRIKE') b.s = true
+        if (tag === 'CODE') b.c = true
+        if (tag === 'A' && /^https?:/i.test((n as HTMLAnchorElement).href)) b.href = (n as HTMLAnchorElement).href
+        n.childNodes.forEach((c) => walk(c, b))
+      }
+      el.childNodes.forEach((c) => walk(c, {}))
+      const merged: Seg[] = []
+      for (const x of out) {
+        const last = merged[merged.length - 1]
+        if (last && last.b === x.b && last.i === x.i && last.u === x.u && last.s === x.s && last.c === x.c && last.href === x.href) last.t += x.t
+        else merged.push({ ...x })
+      }
+      if (merged.length) {
+        merged[0].t = merged[0].t.replace(/^\s+/, '')
+        merged[merged.length - 1].t = merged[merged.length - 1].t.replace(/\s+$/, '')
+      }
+      return merged.filter((x) => x.t)
+    }
+    const dirty = () => blocks.map((el, k) => ({ el, k })).filter(({ el, k }) => el.innerHTML !== orig[k].html)
+    window.addEventListener('beforeunload', (e) => {
+      if (dirty().length) e.preventDefault()
+    })
+    cancelBtn.addEventListener('click', () => {
+      blocks.forEach((el, k) => (el.innerHTML = orig[k].html))
+      status.textContent = T.edit
+    })
+    saveBtn.addEventListener('click', async () => {
+      const changed = dirty()
+      if (!changed.length) return (status.textContent = T.none)
+      status.textContent = T.saving
+      saveBtn.disabled = true
+      try {
+        const r = await fetch('/notion-edit/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ page: pageId, edits: changed.map(({ el, k }) => ({ texte: orig[k].texte, n: orig[k].n, rich: segments(el) })) }),
+        })
+        if (r.status === 401) return signinLink()
+        const j = await r.json().catch(() => ({}))
+        if (!r.ok) return (status.textContent = T.fail + (j.erreur ?? r.status))
+        // what is now in Notion becomes the new starting point (blocks not found keep their old text)
+        const missed: string[] = j.introuvables ?? []
+        changed.forEach(({ el, k }) => {
+          if (missed.some((m) => orig[k].texte.startsWith(m))) return
+          orig[k] = { ...orig[k], texte: el.textContent ?? '', html: el.innerHTML }
+        })
+        const count = new Map<string, number>()
+        orig.forEach((o) => {
+          const key = norm(o.texte)
+          o.n = count.get(key) ?? 0
+          count.set(key, o.n + 1)
+        })
+        status.textContent = T.saved(j.ok ?? 0) + (j.introuvables?.length ? ' ' + T.miss(j.introuvables.length) : '')
+      } catch {
+        status.textContent = T.fail + 'network'
+      } finally {
+        saveBtn.disabled = false
+      }
+    })
+  }
 
   function startEditing() {
     document.body.classList.add('editing')

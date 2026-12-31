@@ -116,13 +116,17 @@ async function main() {
     return
   }
   const notion = new Client({ auth: token })
+  // when each Notion page was last edited, published as /notion-stamp.json: the notion-watch workflow compares it
+  // with Notion every few minutes and rebuilds the site only when a page changed
+  const stamp = {}
   for (const [slug, langs] of wanted) {
     for (const [lang, link] of Object.entries(langs)) {
       const id = link && pageId(link)
       if (!id) continue
       const file = path.join(ROOT, 'src/content/projects', lang, `${slug}.md`)
       try {
-        const { title, dek, body, newSections } = await pageToMarkdown(notion, id)
+        const { title, dek, body, newSections, edited } = await pageToMarkdown(notion, id)
+        stamp[id] = edited
         let front = 'title: ""\ndek: ""\ncategory: ""\nauthor: Rajil Vembe\npublished: ' + new Date().toISOString().slice(0, 10)
         try {
           const old = await fs.readFile(file, 'utf8')
@@ -142,6 +146,8 @@ async function main() {
       }
     }
   }
+  await fs.writeFile(path.join(ROOT, 'public/notion-stamp.json'), JSON.stringify(stamp) + '\n')
+  console.log(`[notion] stamp: ${JSON.stringify(stamp)}`)
 }
 
 if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1]))) await main()

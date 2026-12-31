@@ -13,9 +13,10 @@ on:
   push:
     branches: ['main']
   workflow_dispatch:
-  # Rebuild regularly so edits made in Notion show up on the site on their own
+  # Notion changes are picked up by notion-watch.yml (every 5 min, only when a page changed);
+  # this is just a safety rebuild every 6 hours
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '23 */6 * * *'
 
 permissions:
   contents: read
