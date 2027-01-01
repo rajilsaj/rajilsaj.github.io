@@ -12,8 +12,9 @@ export function getStaticPaths() {
 
 const { project } = Astro.props as { project: Project }
 const type = PROJECT_TYPES[project.type]
-const primary = project.links?.[0]
-const others = project.links?.slice(1) ?? []
+const links = [...(project.open ? [{ label: 'Open demo', url: project.open }] : []), ...(project.links ?? [])]
+const primary = links[0]
+const others = links.slice(1)
 // A Markdown page in src/content/projects/<lang>/<slug>.md turns this into a long-form article page,
 // shown here in the project's default language (or whichever language exists).
 const langs = await languagesFor(project.slug)

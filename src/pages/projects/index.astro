@@ -24,7 +24,7 @@ const lc = (s: string) => (s && !/^[A-Z]{2}/.test(s) ? s.charAt(0).toLowerCase()
             .filter((p) => (when(p).slice(0, 4) || '—') === y)
             .map((p) => (
               <p class="item">
-                {when(p) && <span class="date">{when(p)}: </span>}<a href={`/projects/${p.slug}`}>{p.name}</a>{p.tagline && `, ${lc(p.tagline)}`}{p.links && p.links.length > 0 && '; '}{p.links?.map((l, i) => <>{i > 0 && ', '}<a href={l.url} rel="noopener">{l.label}</a></>)}
+                {when(p) && <span class="date">{when(p)}: </span>}<a href={p.open ?? `/projects/${p.slug}`}>{p.name}</a>{p.tagline && `, ${lc(p.tagline)}`}{p.links && p.links.length > 0 && '; '}{p.links?.map((l, i) => <>{i > 0 && ', '}<a href={l.url} rel="noopener">{l.label}</a></>)}
               </p>
             ))}
         </section>
