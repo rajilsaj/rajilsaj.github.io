@@ -332,10 +332,10 @@ const tabs = entry.data.tabs ?? []
   }
   .body :global(.nl-card),
   .body :global(.nl-step) {
-    flex: 0 0 300px;
+    flex: 0 0 100%;
     box-sizing: border-box;
     margin: 0;
-    padding: 1.2rem 1.2rem 1.1rem;
+    padding: clamp(1.2rem, 3vw, 2rem);
     border-radius: 12px;
     background: var(--bx-card);
     scroll-snap-align: start;
@@ -356,15 +356,19 @@ const tabs = entry.data.tabs ?? []
     content: 'Axe ';
   }
   .body :global(.nl-card h3) {
-    margin: 0 0 0.5rem;
-    font-size: 1.05rem;
+    margin: 0 0 0.6rem;
+    font-size: clamp(1.2rem, 2.6vw, 1.6rem);
     line-height: 1.35;
     color: var(--white);
   }
+  .body :global(.nl-card p),
+  .body :global(.nl-what p) {
+    max-width: 40rem;
+    font-size: clamp(1rem, 2vw, 1.15rem);
+    line-height: 1.65;
+  }
   .body :global(.nl-card p) {
     margin: 0;
-    font-size: 0.95rem;
-    line-height: 1.6;
   }
   .body :global(.nl-when) {
     display: flex;
@@ -383,9 +387,7 @@ const tabs = entry.data.tabs ?? []
     color: var(--grey);
   }
   .body :global(.nl-what p) {
-    margin: 0 0 0.8rem;
-    font-size: 0.95rem;
-    line-height: 1.6;
+    margin: 0 0 0.9rem;
   }
   .body :global(.nl-tags) {
     display: flex;
@@ -459,10 +461,6 @@ const tabs = entry.data.tabs ?? []
     }
     .box :global(.bx-dek) {
       font-size: 0.92rem;
-    }
-    .body :global(.nl-card),
-    .body :global(.nl-step) {
-      flex-basis: 86%;
     }
   }
 </style>
