@@ -920,6 +920,103 @@ const markdown = `# ${entry.data.title}\n\n${entry.data.dek}\n\n${(entry.body ??
   .body :global(a:hover) {
     text-decoration-color: var(--white);
   }
+  /* website-side layouts for chosen Notion sections (scripts/notion-layouts.mjs) */
+  .body :global(.nl-cards) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+    margin: 0.5rem 0 2.5rem;
+  }
+  .body :global(.nl-card) {
+    padding: 1.4rem 1.3rem 1.2rem;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.045);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  }
+  .body :global(.nl-num) {
+    display: block;
+    margin-bottom: 0.9rem;
+    font-family: var(--mono);
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--accent);
+  }
+  .body :global(.nl-card h3) {
+    margin: 0 0 0.6rem;
+    font-size: 1.12rem;
+    line-height: 1.35;
+  }
+  .body :global(.nl-card p) {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+  .body :global(h3.nl-sub) {
+    margin: 2rem 0 0.6rem;
+  }
+  .body :global(.nl-timeline) {
+    list-style: none;
+    margin: 0 0 2rem;
+    padding: 0;
+  }
+  .body :global(.nl-step) {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.4rem 1.5rem;
+    margin: 0;
+    padding: 1.3rem 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .body :global(.nl-when b) {
+    display: block;
+    font-family: var(--mono);
+    font-size: 1.6rem;
+    line-height: 1.1;
+    color: var(--white);
+  }
+  .body :global(.nl-when span) {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--grey);
+  }
+  .body :global(.nl-what p) {
+    margin: 0 0 0.7rem;
+    font-size: 1.05rem;
+    line-height: 1.7;
+  }
+  .body :global(.nl-tags) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .body :global(.nl-tags li) {
+    margin: 0;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--white);
+    background: rgba(217, 119, 87, 0.16);
+  }
+  @media (max-width: 560px) {
+    .body :global(.nl-step) {
+      grid-template-columns: 1fr;
+    }
+    .body :global(.nl-when) {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+    }
+    .body :global(.nl-when span) {
+      margin: 0;
+    }
+  }
   .body :global(h2) {
     margin: 4.5rem 0 1.5rem;
     font-family: var(--mono);
