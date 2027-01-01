@@ -3,6 +3,7 @@
 import PlainLayout from '~/layouts/PlainLayout.astro'
 import AppIcon from '~/components/AppIcon.astro'
 import ProjectArticle from '~/components/ProjectArticle.astro'
+import BoxArticle from '~/components/BoxArticle.astro'
 import { defaultLang, getArticle, languagesFor, LANGS } from '~/data/projectPages'
 import { projects, PROJECT_TYPES, type Project } from '~/data/projects'
 
@@ -31,7 +32,7 @@ if (!article) {
 ---
 
 <PlainLayout title={`${project.name} · ${article && lang === 'fr' ? 'Projets' : 'Projects'} · Rajil Vembe`} description={article?.data.dek ?? project.tagline} dark={!!article} lang={article ? lang : 'en'}>
-  {article ? <ProjectArticle entry={article} slug={project.slug} lang={lang} langs={langs} /> : (
+  {article?.data.box ? <BoxArticle entry={article} /> : article ? <ProjectArticle entry={article} slug={project.slug} lang={lang} langs={langs} /> : (
   <main class="wrap">
     <nav class="top"><a href="/projects">← Projects</a></nav>
 

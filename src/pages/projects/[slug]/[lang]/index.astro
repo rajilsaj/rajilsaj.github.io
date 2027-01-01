@@ -2,6 +2,7 @@
 // /projects/<slug>/<lang> — the project page in its other language (the default one is /projects/<slug>).
 import PlainLayout from '~/layouts/PlainLayout.astro'
 import ProjectArticle from '~/components/ProjectArticle.astro'
+import BoxArticle from '~/components/BoxArticle.astro'
 import { projects } from '~/data/projects'
 import { defaultLang, getArticle, isReady, languagesFor, LANGS, type Lang } from '~/data/projectPages'
 
@@ -25,5 +26,5 @@ const name = projects.find((p) => p.slug === slug)?.name ?? article.data.title
 ---
 
 <PlainLayout title={`${name} · ${lang === 'fr' ? 'Projets' : 'Projects'} · Rajil Vembe`} description={article.data.dek} dark lang={lang}>
-  <ProjectArticle entry={article} slug={slug} lang={lang} langs={langs} />
+  {article.data.box ? <BoxArticle entry={article} /> : <ProjectArticle entry={article} slug={slug} lang={lang} langs={langs} />}
 </PlainLayout>

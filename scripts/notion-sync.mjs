@@ -148,7 +148,8 @@ async function main() {
         } catch {}
         if (page.title) front = front.replace(/^title:.*$/m, `title: ${yaml(page.title)}`)
         if (page.dek) front = front.replace(/^dek:.*$/m, `dek: ${yaml(page.dek)}`)
-        front = front.replace(/^notion:.*\n?/m, '').replace(/^newSections:.*\n?/m, '').trimEnd() + `\nnotion: ${yaml(id)}`
+        front = front.replace(/^notion:.*\n?/m, '').replace(/^newSections:.*\n?/m, '').replace(/^box:.*\n?/m, '').trimEnd() + `\nnotion: ${yaml(id)}`
+        if (only && config._only[slug].box) front += '\nbox: true'
         if (newSections.length) front += `\nnewSections: ${JSON.stringify(newSections)}`
         await fs.mkdir(path.dirname(file), { recursive: true })
         await fs.writeFile(file, `---\n${front}\n---\n\n${body}\n`)
