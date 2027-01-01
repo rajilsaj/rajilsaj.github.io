@@ -13,7 +13,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { applyLayouts } from './notion-layouts.mjs'
+import { applyLayouts, onlySection } from './notion-layouts.mjs'
 import { Client } from '@notionhq/client'
 import { NotionToMarkdown } from 'notion-to-md'
 
@@ -127,11 +127,16 @@ async function main() {
       const file = path.join(ROOT, 'src/content/projects', lang, `${slug}.md`)
       try {
         const page = await pageToMarkdown(notion, id)
-        const { title, dek, edited } = page
+        const { edited } = page
         // « _layouts » in notion-pages.json: chosen sections get a website-side layout (scripts/notion-layouts.mjs)
         const laid = applyLayouts(page.body, config._layouts?.[slug])
-        const body = laid.body
         laid.log.forEach((l) => console.log(`[notion] ${slug} layout: ${l}`))
+        // « _only » in notion-pages.json: the page shows one Notion section only (title, dek and body from it)
+        const only = config._only?.[slug] ? onlySection(page.body, config._only[slug]) : null
+        if (config._only?.[slug]) console.log(`[notion] ${slug}: ${only ? only.log : 'section not found — showing the whole page'}`)
+        const body = only ? only.body : laid.body
+        if (only?.title) page.title = only.title
+        if (only?.dek) page.dek = only.dek
         // « _new » in notion-pages.json picks the sections that get the orange dot by hand
         const picked = config._new?.[slug]
         const newSections = Array.isArray(picked) ? picked : page.newSections
@@ -141,15 +146,15 @@ async function main() {
           const old = await fs.readFile(file, 'utf8')
           front = old.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? front
         } catch {}
-        if (title) front = front.replace(/^title:.*$/m, `title: ${yaml(title)}`)
-        if (dek) front = front.replace(/^dek:.*$/m, `dek: ${yaml(dek)}`)
+        if (page.title) front = front.replace(/^title:.*$/m, `title: ${yaml(page.title)}`)
+        if (page.dek) front = front.replace(/^dek:.*$/m, `dek: ${yaml(page.dek)}`)
         front = front.replace(/^notion:.*\n?/m, '').replace(/^newSections:.*\n?/m, '').trimEnd() + `\nnotion: ${yaml(id)}`
         if (newSections.length) front += `\nnewSections: ${JSON.stringify(newSections)}`
         await fs.mkdir(path.dirname(file), { recursive: true })
         await fs.writeFile(file, `---\n${front}\n---\n\n${body}\n`)
         const secs = [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim())
         if (newSections.length) console.log(`[notion] new sections: ${newSections.join(' | ')}`)
-        console.log(`[notion] ${slug} (${lang}) ← Notion page ${id} — title: ${title || '(none)'} — ${body.split(/\s+/).length} words — sections (${secs.length}): ${secs.join(' | ') || 'none (add headings in Notion)'}`)
+        console.log(`[notion] ${slug} (${lang}) ← Notion page ${id} — title: ${page.title || '(none)'} — ${body.split(/\s+/).length} words — sections (${secs.length}): ${secs.join(' | ') || 'none (add headings in Notion)'}`)
       } catch (err) {
         console.warn(`[notion] ${slug} (${lang}): could not read Notion page ${id} — keeping the Markdown file. ${err.message}`)
       }
