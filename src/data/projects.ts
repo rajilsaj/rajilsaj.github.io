@@ -28,7 +28,7 @@ export interface Project {
   year?: number
   date?: string // YYYY-MM-DD shown on rajil.me/projects (grouped by year, newest first)
   logo?: string // image in public/, shown at the top of the project page instead of the orange icon
-  open?: string // the project's own site: clicking the name on /projects opens it directly instead of the project page
+  open?: string // the project's own site: clicking the name on /projects opens it, and no project page is built
   links?: { label: string; url: string }[]
   demo?: boolean // true = placeholder project
   lang?: 'fr' | 'en' // language the project page opens in (default 'en'); the other one is one click away
@@ -106,7 +106,7 @@ export const projects: Project[] = [
     date: '2026-12-19',
   },
   {
-    slug: 'bci-website-agent', // the demo updates itself: wafaso-infra, server/bci-demo
+    slug: 'bci-agent', // the demo updates itself: wafaso-infra, server/bci-demo
     name: 'BCI Website Agent',
     type: 'web',
     tagline: 'Live demo of the new website for BCI, a bank in Congo',
@@ -116,6 +116,6 @@ export const projects: Project[] = [
     status: 'In progress',
     year: 2027,
     date: '2027-01-01',
-    open: '/projects/bci-website-agent/demo',
+    open: '/projects/bci-agent',
   },
 ]
