@@ -39,6 +39,7 @@ const tabs = entry.data.tabs ?? []
         <button type="button" id="next" aria-label="Suivant">→</button>
       </div>
     </article>
+    <p class="copy">© {new Date().getFullYear()} · Propulsé par IA LAB</p>
   </div>
 </main>
 
@@ -401,6 +402,14 @@ const tabs = entry.data.tabs ?? []
     line-height: 1.5;
     color: var(--white);
     background: var(--bx-tag);
+  }
+  .copy {
+    flex: none;
+    margin: 14px 0 0;
+    text-align: center;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    color: var(--grey);
   }
   .nav[hidden] {
     display: none;
