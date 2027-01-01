@@ -62,6 +62,7 @@ const projectPagesCollection = defineCollection({
     published: z.coerce.date(),
     notion: z.string().optional(), // set when the text comes from a Notion page
     newSections: z.array(z.string()).optional(), // recently added sections (orange dot in the Sommaire)
+    tabs: z.array(z.string()).optional(), // tab labels above the box (BoxArticle)
     box: z.boolean().optional(), // minimal page: only one box in the middle (components/BoxArticle.astro)
   }),
 })

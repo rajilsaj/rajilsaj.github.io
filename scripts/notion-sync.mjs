@@ -13,7 +13,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { applyLayouts, onlySection } from './notion-layouts.mjs'
+import { applyLayouts, onlySection, tabbedPage } from './notion-layouts.mjs'
 import { Client } from '@notionhq/client'
 import { NotionToMarkdown } from 'notion-to-md'
 
@@ -132,7 +132,8 @@ async function main() {
         const laid = applyLayouts(page.body, config._layouts?.[slug])
         laid.log.forEach((l) => console.log(`[notion] ${slug} layout: ${l}`))
         // « _only » in notion-pages.json: the page shows one Notion section only (title, dek and body from it)
-        const only = config._only?.[slug] ? onlySection(page.body, config._only[slug]) : null
+        const opt = config._only?.[slug]
+        const only = opt ? (opt.tabs ? tabbedPage(page.body, opt) : onlySection(page.body, opt)) : null
         if (config._only?.[slug]) console.log(`[notion] ${slug}: ${only ? only.log : 'section not found — showing the whole page'}`)
         const body = only ? only.body : laid.body
         if (only?.title) page.title = only.title
@@ -148,8 +149,9 @@ async function main() {
         } catch {}
         if (page.title) front = front.replace(/^title:.*$/m, `title: ${yaml(page.title)}`)
         if (page.dek) front = front.replace(/^dek:.*$/m, `dek: ${yaml(page.dek)}`)
-        front = front.replace(/^notion:.*\n?/m, '').replace(/^newSections:.*\n?/m, '').replace(/^box:.*\n?/m, '').trimEnd() + `\nnotion: ${yaml(id)}`
+        front = front.replace(/^notion:.*\n?/m, '').replace(/^newSections:.*\n?/m, '').replace(/^box:.*\n?/m, '').replace(/^tabs:.*\n?/m, '').trimEnd() + `\nnotion: ${yaml(id)}`
         if (only && config._only[slug].box) front += '\nbox: true'
+        if (only?.tabs) front += `\ntabs: ${JSON.stringify(only.tabs)}`
         if (newSections.length) front += `\nnewSections: ${JSON.stringify(newSections)}`
         await fs.mkdir(path.dirname(file), { recursive: true })
         await fs.writeFile(file, `---\n${front}\n---\n\n${body}\n`)

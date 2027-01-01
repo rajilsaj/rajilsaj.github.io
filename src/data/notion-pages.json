@@ -11,12 +11,28 @@
     }
   },
   "_only": {
-    "_help": "Optional: show only one Notion section on the page, laid out as the whole page (scripts/notion-layouts.mjs, onlySection). title/axes are optional. box: true = minimal page, nothing but one box in the middle.",
+    "_help": "Optional: show only parts of a Notion page. Either one section (section, title, axes) or tabs: [{label, section, title, layout}] shown above one box; layout \"plan\" = slides. box: true = minimal page, nothing but the box.",
     "ia-lab": {
-      "section": "Plan d'action effectif 2027",
-      "title": "IA Lab · Plan d'action 2027",
-      "axes": "Trois axes",
-      "box": true
+      "box": true,
+      "title": "IA Lab",
+      "tabs": [
+        {
+          "label": "Plan d'action",
+          "section": "Plan d'action effectif 2027",
+          "title": "IA Lab · Plan d'action 2027",
+          "layout": "plan"
+        },
+        {
+          "label": "Budget",
+          "section": "Budget",
+          "title": "Budget"
+        },
+        {
+          "label": "Starter Blocks",
+          "section": "Starter Blocks",
+          "title": "Starter Blocks"
+        }
+      ]
     }
   },
   "ia-lab": {
