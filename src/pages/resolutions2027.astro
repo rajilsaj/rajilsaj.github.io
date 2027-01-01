@@ -16,7 +16,9 @@ const dates: { when: string; what: string }[] = [
   { when: 'By June', what: 'The car is bought.' },
   { when: 'Summer', what: 'Kaplan entrance exam · summer internship.' },
   { when: 'Second half', what: 'Marathon training and race · a serious relationship.' },
+  { when: 'Every day', what: 'One hour on ia.lab.' },
   { when: 'Every 2 weeks', what: 'One book finished.' },
+  { when: 'Every month', what: 'One ia.lab project finished.' },
   { when: 'October', what: 'I turn 37.' },
 ]
 // plans for later: anything that is not for 2027 goes here
@@ -41,7 +43,10 @@ const groups: { title: string; lines: Line[] }[] = [
   },
   {
     title: 'Work',
-    lines: [{ text: 'Become the lead on a project.' }],
+    lines: [
+      { text: 'Become the lead on a project.' },
+      { text: 'ia.lab: one hour a day, one project finished every month.', href: '/checklist', link: 'checklist' },
+    ],
   },
   {
     title: 'Money & family',
@@ -85,7 +90,10 @@ const groups: { title: string; lines: Line[] }[] = [
       { text: 'Change my dressing style.' },
     ],
   },
-  { title: 'One personal project', lines: [{ text: 'The agriculture project.' }] },
+  {
+    title: 'Personal projects · one per semester',
+    lines: [{ text: 'January → June: the agriculture project.' }, { text: 'June → December: one project, chosen in June.' }],
+  },
   {
     title: 'Sign up',
     lines: [{ text: 'A warehouse club membership: BJ’s or Sam’s Club (choose one).' }, { text: 'Strava subscription.' }],
