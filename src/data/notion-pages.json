@@ -19,8 +19,9 @@
         {
           "label": "Plan d'action",
           "section": "Plan d'action effectif 2027",
-          "title": "IA Lab · Plan d'action 2027",
-          "layout": "plan"
+          "title": false,
+          "layout": "plan",
+          "intro": false
         },
         {
           "label": "Budget",

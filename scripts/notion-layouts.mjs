@@ -151,7 +151,7 @@ function sectionOf(body, heading) {
  *   "_only": { "ia-lab": { "box": true, "title": "IA Lab", "tabs": [
  *       { "label": "Plan d'action", "section": "Plan d'action effectif 2027", "title": "…", "layout": "plan" },
  *       { "label": "Budget", "section": "Budget" } ] } }
- * layout "plan": the section's intro, then its ### cards and table rows as left/right slides.
+ * "title": false = no title inside the box. layout "plan": the section's intro (hidden with "intro": false), then its ### cards and table rows as left/right slides.
  * Otherwise the section is shown as it is (text, lists, tables). A section not found in Notion shows « Bientôt ».
  */
 export function tabbedPage(body, opt) {
@@ -160,7 +160,7 @@ export function tabbedPage(body, opt) {
   let dek = ''
   opt.tabs.forEach((tab, i) => {
     const src = sectionOf(body, tab.section || tab.label)
-    const title = `<h2 class="bx-title">${inline(tab.title || tab.label)}</h2>`
+    const title = tab.title === false ? '' : `<h2 class="bx-title">${inline(tab.title || tab.label)}</h2>`
     let inner
     if (src == null) {
       inner = `${title}<p class="bx-empty">Bientôt.</p>`
@@ -170,7 +170,7 @@ export function tabbedPage(body, opt) {
       const intro = r.intro.replace(/\s+/g, ' ').trim()
       if (!dek) dek = intro.replace(/\*\*|__/g, '')
       const slides = (r.cardsHtml ? r.cardsHtml : '') + r.parts.map((p) => p.html).join('')
-      inner = `${title}${intro ? `<p class="bx-dek">${inline(intro)}</p>` : ''}<div class="bx-slides nl-plan">${slides}</div>`
+      inner = `${title}${intro && tab.intro !== false ? `<p class="bx-dek">${inline(intro)}</p>` : ''}<div class="bx-slides nl-plan">${slides}</div>`
       log.push(`${tab.label}: plan (${r.cards} cards, ${r.steps} steps)`)
     } else {
       inner = `${title}<div class="bx-scroll">${simple(src)}</div>`
