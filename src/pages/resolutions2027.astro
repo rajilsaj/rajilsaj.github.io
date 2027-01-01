@@ -16,6 +16,7 @@ const dates: { when: string; what: string }[] = [
   { when: 'By June', what: 'The car is bought.' },
   { when: 'Summer', what: 'Kaplan entrance exam · summer internship.' },
   { when: 'Second half', what: 'Marathon training and race · a serious relationship.' },
+  { when: 'Every 2 weeks', what: 'One book finished.' },
   { when: 'October', what: 'I turn 37.' },
 ]
 // plans for later: anything that is not for 2027 goes here
@@ -39,6 +40,10 @@ const groups: { title: string; lines: Line[] }[] = [
     ],
   },
   {
+    title: 'Work',
+    lines: [{ text: 'Become the lead on a project.' }],
+  },
+  {
     title: 'Money & family',
     lines: [
       { text: 'Build a second source of income, to keep paying Taïra’s school and supporting my parents.' },
@@ -59,6 +64,10 @@ const groups: { title: string; lines: Line[] }[] = [
       { text: 'Photography', href: '/harada/photo/', link: 'plan' },
       { text: 'Swimming', href: '/harada/swim/', link: 'plan' },
     ],
+  },
+  {
+    title: 'Read',
+    lines: [{ text: 'One book every two weeks — about 26 books this year. Reading is back.', href: '/reading', link: 'reading list' }],
   },
   {
     title: 'Sleep',
@@ -84,6 +93,10 @@ const groups: { title: string; lines: Line[] }[] = [
   {
     title: 'How',
     lines: [{ text: 'Discipline and consistency in every plan.' }, { text: 'Strict schedules, written plans, kept.' }],
+  },
+  {
+    title: 'Maybe · not required',
+    lines: [{ text: 'A PlayStation 5, before my birthday in October.' }, { text: 'A new iPhone.' }],
   },
 ]
 ---
