@@ -8,6 +8,7 @@
 // file is kept and the build goes on. This script never fails the build.
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import crypto from 'node:crypto'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const OUT = path.join(ROOT, 'src/data/run-inbox.json')
@@ -31,6 +32,10 @@ try {
       typeof w.type === 'string',
   )
   await fs.writeFile(OUT, JSON.stringify(ok, null, 2) + '\n')
+  // fingerprint of the workout list, published as /run-stamp.json: the notion-watch workflow rebuilds the
+  // site within minutes when the API holds something the live site does not show yet
+  const hash = crypto.createHash('sha256').update(JSON.stringify(list)).digest('hex')
+  await fs.writeFile(path.join(ROOT, 'public/run-stamp.json'), JSON.stringify({ count: ok.length, hash }) + '\n')
   console.log(`run-sync: ${ok.length} workout(s) from ${URL_}`)
 } catch (err) {
   console.log(`run-sync: keeping the existing file (${err.message})`)
