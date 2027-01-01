@@ -38,19 +38,32 @@ export const THE_90: Season = {
   description: 'Season 1 of the running log: the 90-day challenge, archived with every run, ride, walk and weigh-in.',
 }
 
-/** Season 2: one full year. Day 0 is the day after Season 1 closed. */
+/** Season 2: started after Season 1, closed after 10 days when the 2027 challenge began. Kept as it stood. */
 export const THE_365: Season = {
   n: 2,
   name: 'The 365',
-  path: '/run',
+  path: '/run/2026',
   start: '2026-12-21',
+  end: '2026-12-30',
   goal: 365,
   title: 'The 365',
-  tagline: 'Season 2 · a run a day, all year',
-  description: 'One year of running, day by day: 365 days, every run logged. Days, months and the year completed.',
+  tagline: 'Season 2 · December 2026 · archived',
+  description: 'Season 2 of the running log: the first days of the 365, December 2026, archived.',
 }
 
-export const SEASONS: Season[] = [THE_90, THE_365]
+/** Season 3: the 365-day challenge of 2027. Day 0 is Dec 31, 2026, so Jan 1 is Day 1 and Dec 31, 2027 is Day 365. */
+export const THE_2027: Season = {
+  n: 3,
+  name: '2027',
+  path: '/run',
+  start: '2026-12-31',
+  goal: 365,
+  title: '2027 · The 365',
+  tagline: 'Season 3 · every day of 2027',
+  description: 'The 365-day challenge of 2027: every run, push-up and weigh-in, day by day, from January 1 to December 31.',
+}
+
+export const SEASONS: Season[] = [THE_90, THE_365, THE_2027]
 /** The season still running (the one without an end date). */
 export const CURRENT: Season = SEASONS.find((s) => !s.end) ?? SEASONS[SEASONS.length - 1]
 
