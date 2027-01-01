@@ -20,8 +20,8 @@ const tabs = entry.data.tabs ?? []
       tabs.length ? (
         <nav class="tabs" role="tablist">
           {tabs.map((label, i) => (
-            <button type="button" role="tab" class="tab" data-tab={i} aria-selected={i === 0 ? 'true' : 'false'}>
-              {label}
+            <button type="button" role="tab" class="tab" data-tab={i} data-slug={label.toLowerCase().replace(/\s+/g, '-')} aria-selected={i === 0 ? 'true' : 'false'}>
+              # {label}
             </button>
           ))}
         </nav>
@@ -83,13 +83,13 @@ const tabs = entry.data.tabs ?? []
     tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i ? 'true' : 'false'))
     panes.forEach((p, n) => (p.hidden = n !== i))
     try {
-      history.replaceState(null, '', i ? `#${encodeURIComponent(tabs[i].textContent!.trim().toLowerCase().replace(/\s+/g, '-'))}` : location.pathname)
+      history.replaceState(null, '', i ? `#${encodeURIComponent(tabs[i].dataset.slug!)}` : location.pathname)
     } catch {}
     update()
   }
   tabs.forEach((b, i) => b.addEventListener('click', () => show(i)))
   const fromHash = tabs.findIndex(
-    (b) => `#${encodeURIComponent(b.textContent!.trim().toLowerCase().replace(/\s+/g, '-'))}` === location.hash,
+    (b) => `#${encodeURIComponent(b.dataset.slug!)}` === location.hash,
   )
   if (fromHash > 0) show(fromHash)
   prev.addEventListener('click', () => go(-1))
@@ -443,7 +443,10 @@ const tabs = entry.data.tabs ?? []
       height: 640px;
     }
     .tabs {
-      gap: 1rem;
+      gap: 0.8rem;
+    }
+    .tab {
+      font-size: 1.05rem;
     }
     .box :global(.bx-dek) {
       font-size: 0.92rem;
