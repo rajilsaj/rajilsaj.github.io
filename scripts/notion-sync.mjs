@@ -125,7 +125,11 @@ async function main() {
       if (!id) continue
       const file = path.join(ROOT, 'src/content/projects', lang, `${slug}.md`)
       try {
-        const { title, dek, body, newSections, edited } = await pageToMarkdown(notion, id)
+        const page = await pageToMarkdown(notion, id)
+        const { title, dek, body, edited } = page
+        // « _new » in notion-pages.json picks the sections that get the orange dot by hand
+        const picked = config._new?.[slug]
+        const newSections = Array.isArray(picked) ? picked : page.newSections
         stamp[id] = edited
         let front = 'title: ""\ndek: ""\ncategory: ""\nauthor: Rajil Vembe\npublished: ' + new Date().toISOString().slice(0, 10)
         try {
