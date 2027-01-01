@@ -130,6 +130,7 @@ const tabs = entry.data.tabs ?? []
     --bx-strong: #000000;
     --bx-grey: #6b6b6b;
     --bx-shadow: rgba(0, 0, 0, 0.18);
+    --bx-wm: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ctext x='100' y='135' text-anchor='middle' transform='rotate(14 100 100)' font-family='Inter,Helvetica,Arial,sans-serif' font-weight='800' font-size='120' letter-spacing='-6' fill='%23000' fill-opacity='0.07'%3EIA%3C/text%3E%3C/svg%3E");
   }
   @media (prefers-color-scheme: dark) {
     :global(html.dark) {
@@ -142,6 +143,7 @@ const tabs = entry.data.tabs ?? []
       --bx-strong: #ffffff;
       --bx-grey: #8c8c8c;
       --bx-shadow: rgba(0, 0, 0, 0.8);
+      --bx-wm: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ctext x='100' y='135' text-anchor='middle' transform='rotate(14 100 100)' font-family='Inter,Helvetica,Arial,sans-serif' font-weight='800' font-size='120' letter-spacing='-6' fill='%23fff' fill-opacity='0.07'%3EIA%3C/text%3E%3C/svg%3E");
     }
   }
   :global(html.dark),
@@ -343,6 +345,13 @@ const tabs = entry.data.tabs ?? []
     scrollbar-width: none;
     list-style: none;
   }
+  /* « IA » watermark, leaning right, on each axis (a background, so it never makes the card scroll) */
+  .body :global(.nl-card) {
+    background-image: var(--bx-wm);
+    background-repeat: no-repeat;
+    background-position: right 4% bottom 4%;
+    background-size: clamp(9rem, 30%, 15rem) auto;
+  }
   .body :global(.nl-num) {
     display: block;
     margin-bottom: 0.7rem;
@@ -369,6 +378,9 @@ const tabs = entry.data.tabs ?? []
   }
   .body :global(.nl-card p) {
     margin: 0;
+  }
+  .body :global(.nl-card p + p) {
+    margin-top: 0.7rem;
   }
   .body :global(.nl-when) {
     display: flex;
