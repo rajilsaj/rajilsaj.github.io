@@ -9,18 +9,96 @@ const halves: { when: string; label: string; goal: Line }[] = [
   { when: 'January → June', label: 'Goal 1', goal: { text: 'Save money and buy a car by June 2027.', href: '/harada/car/', link: 'plan' } },
   { when: 'June → December', label: 'Goal 2', goal: { text: 'Run the Cape Fear Marathon.', href: '/run', link: 'running log' } },
 ]
-// the year at a glance
-const dates: { when: string; what: string }[] = [
-  { when: 'Jan → Jun', what: 'No TV shows, no movies. The time goes to my own work.' },
-  { when: 'End of April', what: 'Health check-up: full STI screening.' },
-  { when: 'By June', what: 'The car is bought.' },
-  { when: 'Summer', what: 'Kaplan entrance exam · summer internship.' },
-  { when: 'Second half', what: 'Marathon training and race · a serious relationship.' },
-  { when: 'Every day', what: 'One hour on ia.lab.' },
-  { when: 'Every 2 weeks', what: 'One book finished.' },
-  { when: 'Every month', what: 'One ia.lab project finished.' },
-  { when: 'October', what: 'I turn 37.' },
+// month by month: every line can be ticked (not done → in progress → done), saved on the server (/plan-api, owner only)
+type Item = { id: string; t: string }
+const every = (m: string, i: number): Item[] => [
+  ...(i < 6 ? [{ id: `${m}-save`, t: 'Car savings: money put aside' }, { id: `${m}-notv`, t: 'No TV shows, no movies' }] : [{ id: `${m}-save`, t: 'Savings: money put aside' }]),
+  { id: `${m}-budget`, t: 'Budget reviewed' },
+  { id: `${m}-family`, t: 'Parents supported · Taïra’s school paid' },
+  { id: `${m}-books`, t: '2 books finished' },
+  { id: `${m}-ialab`, t: 'ia.lab: this month’s project finished (1 h a day)' },
+  { id: `${m}-english`, t: 'English practice, every day' },
+  { id: `${m}-sleep`, t: 'Sleep: 9 p.m. → 4:30 a.m. kept' },
 ]
+const months: { key: string; name: string; focus: string; items: Item[] }[] = [
+  { key: 'jan', name: 'January', focus: 'Set up the year', items: [
+    { id: 'jan-budget-setup', t: 'Monthly budget set up' },
+    { id: 'jan-club', t: 'Warehouse club: BJ’s or Sam’s Club chosen and joined' },
+    { id: 'jan-strava', t: 'Strava subscription' },
+    { id: 'jan-kaplan', t: 'Kaplan: study plan started' },
+    { id: 'jan-cpp', t: 'C++: course chosen, first lessons' },
+    { id: 'jan-agri', t: 'Agriculture project: plan and first steps' },
+    { id: 'jan-gym', t: 'Muscle: gym routine started' },
+    { id: 'jan-style', t: 'Dressing style: list what to change' },
+  ] },
+  { key: 'feb', name: 'February', focus: 'Applications', items: [
+    { id: 'feb-intern', t: 'Summer internship: 5 applications sent' },
+    { id: 'feb-kaplan', t: 'Kaplan: first practice test' },
+    { id: 'feb-income', t: 'Second income: 3 options listed' },
+    { id: 'feb-swim', t: 'Swimming: pool and lessons found' },
+    { id: 'feb-photo', t: 'Photography: start with the phone' },
+    { id: 'feb-cpp', t: 'C++: basics done' },
+  ] },
+  { key: 'mar', name: 'March', focus: 'Start what was planned', items: [
+    { id: 'mar-intern', t: 'Internship: more applications, follow-ups' },
+    { id: 'mar-swim', t: 'Swimming lessons started' },
+    { id: 'mar-income', t: 'Second income: one option chosen and started' },
+    { id: 'mar-kaplan', t: 'Kaplan: practice test 2' },
+    { id: 'mar-style', t: 'Dressing style: first new pieces' },
+  ] },
+  { key: 'apr', name: 'April', focus: 'Health and the car search', items: [
+    { id: 'apr-health', t: 'Health check-up: full STI screening (end of April)' },
+    { id: 'apr-car', t: 'Car: 3 cars shortlisted, up to $15,000' },
+    { id: 'apr-intern', t: 'Internship interviews' },
+    { id: 'apr-kaplan', t: 'Kaplan: exam date booked' },
+  ] },
+  { key: 'may', name: 'May', focus: 'Close the first half', items: [
+    { id: 'may-car', t: 'Car: test drives, inspection, insurance quotes' },
+    { id: 'may-intern', t: 'Internship confirmed' },
+    { id: 'may-agri', t: 'Agriculture project: semester review' },
+    { id: 'may-next', t: 'Second-semester personal project chosen' },
+  ] },
+  { key: 'jun', name: 'June', focus: 'Goal 1 · the car', items: [
+    { id: 'jun-car', t: 'The car is bought' },
+    { id: 'jun-race', t: 'Registered for the Cape Fear Marathon (Oct 17)' },
+    { id: 'jun-plan', t: 'Marathon: 18-week plan started (mid-June)' },
+    { id: 'jun-tv', t: 'Six months without TV and movies: done' },
+    { id: 'jun-project', t: 'Second-semester personal project started' },
+  ] },
+  { key: 'jul', name: 'July', focus: 'Internship and Kaplan', items: [
+    { id: 'jul-intern', t: 'Internship going well' },
+    { id: 'jul-kaplan', t: 'Kaplan entrance exam taken' },
+    { id: 'jul-base', t: 'Marathon: base miles every week' },
+    { id: 'jul-swim', t: 'Swimming: every week' },
+  ] },
+  { key: 'aug', name: 'August', focus: 'Swim 100 m', items: [
+    { id: 'aug-swim', t: 'Swim 100 meters nonstop (by August 31)' },
+    { id: 'aug-intern', t: 'Internship finished, references asked' },
+    { id: 'aug-long', t: 'Marathon: long runs building' },
+  ] },
+  { key: 'sep', name: 'September', focus: 'Peak training', items: [
+    { id: 'sep-20', t: 'Marathon: 20-mile long run' },
+    { id: 'sep-nursing', t: 'Nursing program applications sent' },
+    { id: 'sep-love', t: 'Love: time and space made for a serious relationship' },
+    { id: 'sep-cpp', t: 'C++: a small app built' },
+  ] },
+  { key: 'oct', name: 'October', focus: 'Goal 2 · the marathon', items: [
+    { id: 'oct-37', t: 'October 8: I turn 37' },
+    { id: 'oct-race', t: 'October 17: Cape Fear Marathon finished' },
+    { id: 'oct-ps5', t: 'Maybe: PlayStation 5 (before October 8)' },
+    { id: 'oct-iphone', t: 'Maybe: a new iPhone' },
+  ] },
+  { key: 'nov', name: 'November', focus: 'Recover, keep going', items: [
+    { id: 'nov-easy', t: 'Recovery: easy running' },
+    { id: 'nov-project', t: 'Personal project: progress check' },
+    { id: 'nov-nursing', t: 'Nursing applications: follow-up' },
+  ] },
+  { key: 'dec', name: 'December', focus: 'Review and 2028', items: [
+    { id: 'dec-review', t: 'Year reviewed: goals, books, money' },
+    { id: 'dec-2028', t: '2028 planned: houses — buy, fix, rent' },
+    { id: 'dec-budget', t: '2028 budget written' },
+  ] },
+].map((m, i) => ({ ...m, items: [...m.items, ...every(m.key, i)] }))
 // plans for later: anything that is not for 2027 goes here
 const later: { title: string; lines: Line[] }[] = [
   {
@@ -63,11 +141,12 @@ const groups: { title: string; lines: Line[] }[] = [
     ],
   },
   {
-    title: 'Learn',
+    title: 'Learn something new this year',
     lines: [
       { text: 'C++' },
-      { text: 'Photography', href: '/harada/photo/', link: 'plan' },
       { text: 'Swimming', href: '/harada/swim/', link: 'plan' },
+      { text: 'Photography', href: '/harada/photo/', link: 'plan' },
+      { text: 'My English accent — clear, confident, and getting better every week.' },
     ],
   },
   {
@@ -84,7 +163,6 @@ const groups: { title: string; lines: Line[] }[] = [
   {
     title: 'Improve',
     lines: [
-      { text: 'My English — work hard on it, every day.' },
       { text: 'Build apps.' },
       { text: 'Build muscle.' },
       { text: 'Change my dressing style.' },
@@ -129,19 +207,31 @@ const groups: { title: string; lines: Line[] }[] = [
       }
     </div>
 
-    <section class="group">
-      <h2>The year at a glance</h2>
-      <dl class="dates">
-        {
-          dates.map((d) => (
-            <>
-              <dt>{d.when}</dt>
-              <dd>{d.what}</dd>
-            </>
-          ))
-        }
-      </dl>
+    <section class="mois" id="mois">
+      <h2>Month by month</h2>
+      <p class="aide">Tap a box: not done → in progress → done.</p>
+      {
+        months.map((m) => (
+          <section class="m" data-m={m.key}>
+            <h3>
+              {m.name} <span class="focus">{m.focus}</span> <span class="now">this month</span>
+            </h3>
+            <ul>
+              {m.items.map((it) => (
+                <li data-id={it.id}>
+                  <button type="button" class="tick" aria-label={`${it.t}: not done`}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><path class="half" d="M7 7h5v10H7z" /><path class="chk" d="M7 12.5l3.2 3.2L17.5 8" /></svg>
+                  </button>
+                  <span class="t">{it.t}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+      <p class="msg" id="msg" role="status"></p>
     </section>
+
 
     {
       groups.map((g) => (
@@ -176,6 +266,52 @@ const groups: { title: string; lines: Line[] }[] = [
     </section>
   </main>
 </PlainLayout>
+
+<script>
+  const NEXT: Record<string, string> = { todo: 'doing', doing: 'done', done: 'todo' }
+  const LABEL: Record<string, string> = { todo: 'not done', doing: 'in progress', done: 'done' }
+  const msg = document.getElementById('msg')!
+  const rows = [...document.querySelectorAll<HTMLLIElement>('#mois li[data-id]')]
+  const paint = (li: HTMLLIElement, etat: string) => {
+    li.dataset.etat = etat
+    const b = li.querySelector('button')!
+    b.setAttribute('aria-label', `${li.querySelector('.t')!.textContent}: ${LABEL[etat]}`)
+  }
+  rows.forEach((li) => paint(li, 'todo'))
+  // this month (January until the year starts)
+  const now = new Date()
+  const idx = now.getFullYear() < 2027 ? 0 : now.getFullYear() > 2027 ? -1 : now.getMonth()
+  const cur = document.querySelectorAll<HTMLElement>('#mois .m')[idx]
+  if (cur) cur.classList.add('current')
+  async function load() {
+    try {
+      const r = await fetch('/plan-api/state', { cache: 'no-store' })
+      if (r.status === 401) return location.reload()
+      const { etats } = await r.json()
+      rows.forEach((li) => paint(li, etats[li.dataset.id!] ?? 'todo'))
+    } catch {
+      msg.textContent = 'Could not load your ticks. Check the connection.'
+    }
+  }
+  rows.forEach((li) =>
+    li.querySelector('button')!.addEventListener('click', async () => {
+      const before = li.dataset.etat ?? 'todo'
+      const etat = NEXT[before]
+      paint(li, etat)
+      msg.textContent = ''
+      try {
+        const r = await fetch('/plan-api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: li.dataset.id, etat }) })
+        if (r.status === 401) return location.reload()
+        if (!r.ok) throw new Error()
+      } catch {
+        paint(li, before)
+        msg.textContent = 'Not saved. Check the connection and tap again.'
+      }
+    }),
+  )
+  load()
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && load())
+</script>
 
 <style>
   .wrap {
@@ -244,6 +380,117 @@ const groups: { title: string; lines: Line[] }[] = [
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
+  }
+  .mois {
+    margin: 0 0 2.6rem;
+  }
+  .aide {
+    margin: -0.2rem 0 1rem;
+    color: var(--muted);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 0.98rem;
+  }
+  .m {
+    margin: 0 0 1.6rem;
+  }
+  h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.7rem;
+    margin: 0 0 0.5rem;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-weight: 700;
+    font-size: 1.35rem;
+    color: var(--ink);
+  }
+  .focus {
+    font-weight: 400;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+  .now {
+    display: none;
+    font-weight: 600;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1a9bf0;
+  }
+  .m.current .now {
+    display: inline;
+  }
+  .m li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    margin: 0 0 0.25rem;
+  }
+  .tick {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin-top: 0.05rem;
+    padding: 3px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tick svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    overflow: visible;
+  }
+  .tick rect {
+    fill: none;
+    stroke: #bdbdbd;
+    stroke-width: 2;
+    transition: stroke 0.2s, fill 0.2s;
+  }
+  .tick .half {
+    fill: #f2a516;
+    opacity: 0;
+  }
+  .tick .chk {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 16;
+    stroke-dashoffset: 16;
+    transition: stroke-dashoffset 0.25s ease;
+  }
+  li[data-etat='doing'] .tick rect {
+    stroke: #f2a516;
+  }
+  li[data-etat='doing'] .tick .half {
+    opacity: 1;
+  }
+  li[data-etat='done'] .tick rect {
+    stroke: #1a9bf0;
+    fill: #1a9bf0;
+  }
+  li[data-etat='done'] .tick .chk {
+    stroke-dashoffset: 0;
+  }
+  li[data-etat='done'] .t {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: rgba(26, 155, 240, 0.6);
+  }
+  li[data-etat='doing'] .t::after {
+    content: ' · in progress';
+    color: #d18b00;
+    font-size: 0.9rem;
+  }
+  .msg {
+    min-height: 1.2em;
+    margin: 0;
+    color: #c0392b;
+    font-size: 0.95rem;
   }
   .later {
     margin-top: 3.2rem;
