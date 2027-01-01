@@ -1,6 +1,7 @@
 ---
 // Minimal project page: one box in the middle of a page that never scrolls (title, subtitle, then the
-// cards and steps of the text as slides that scroll left/right).
+// cards and steps of the text as slides that scroll left/right). With `tabs`, the tab labels sit above the
+// box and only the box's content changes.
 // Used when the page's front matter has `box: true` (set by notion-sync from "_only" › "box" in notion-pages.json).
 import '@fontsource-variable/inter'
 import { render, type CollectionEntry } from 'astro:content'
@@ -10,63 +11,100 @@ interface Props {
 }
 const { entry } = Astro.props
 const { Content } = await render(entry)
+const tabs = entry.data.tabs ?? []
 ---
 
 <main class="page">
   <div class="stack">
-  <h1 class="above">Plan d'action</h1>
-  <article class="box">
-    <h2 class="title">{entry.data.title}</h2>
-    {entry.data.dek && <p class="dek">{entry.data.dek}</p>}
-    <div class="body" id="slides" tabindex="0" aria-label="Diapositives"><Content /></div>
-    <div class="nav">
-      <span class="count" id="count"></span>
-      <button type="button" id="prev" aria-label="Précédent">←</button>
-      <button type="button" id="next" aria-label="Suivant">→</button>
-    </div>
-  </article>
+    {
+      tabs.length ? (
+        <nav class="tabs" role="tablist">
+          {tabs.map((label, i) => (
+            <button type="button" role="tab" class="tab" data-tab={i} aria-selected={i === 0 ? 'true' : 'false'}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      ) : (
+        <h1 class="above">{entry.data.title}</h1>
+      )
+    }
+    <article class="box">
+      {!tabs.length && <h2 class="bx-title">{entry.data.title}</h2>}
+      {!tabs.length && entry.data.dek && <p class="bx-dek">{entry.data.dek}</p>}
+      <div class="body" id="panes"><Content /></div>
+      <div class="nav" id="nav">
+        <span class="count" id="count"></span>
+        <button type="button" id="prev" aria-label="Précédent">←</button>
+        <button type="button" id="next" aria-label="Suivant">→</button>
+      </div>
+    </article>
   </div>
 </main>
 
 <script>
-  const track = document.getElementById('slides') as HTMLElement
-  const items = () => Array.from(track.querySelectorAll<HTMLElement>('.nl-card, .nl-step'))
+  const root = document.getElementById('panes') as HTMLElement
+  const nav = document.getElementById('nav') as HTMLElement
   const count = document.getElementById('count') as HTMLElement
   const prev = document.getElementById('prev') as HTMLButtonElement
   const next = document.getElementById('next') as HTMLButtonElement
-  const current = () => {
-    const x = track.scrollLeft + 4
-    const list = items()
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.tab'))
+  const panes = Array.from(root.querySelectorAll<HTMLElement>('.bx-pane'))
+  // pages without tabs: the whole text is one set of slides
+  if (!panes.length) root.classList.add('bx-slides')
+  const track = () =>
+    (panes.length ? panes.find((p) => !p.hidden)?.querySelector<HTMLElement>('.bx-slides') : root) ?? null
+  const items = (t: HTMLElement) => Array.from(t.querySelectorAll<HTMLElement>('.nl-card, .nl-step'))
+  const current = (t: HTMLElement) => {
     let i = 0
-    list.forEach((el, n) => {
-      if (el.offsetLeft - track.offsetLeft <= x) i = n
+    items(t).forEach((el, n) => {
+      if (el.offsetLeft - t.offsetLeft <= t.scrollLeft + 4) i = n
     })
     return i
   }
   const update = () => {
-    const list = items()
-    const i = current()
-    const end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4
-    count.textContent = `${end ? list.length : i + 1} / ${list.length}`
-    prev.disabled = track.scrollLeft <= 4
+    const t = track()
+    const list = t ? items(t) : []
+    nav.hidden = list.length < 2
+    if (!t || nav.hidden) return
+    const end = t.scrollLeft + t.clientWidth >= t.scrollWidth - 4
+    count.textContent = `${end ? list.length : current(t) + 1} / ${list.length}`
+    prev.disabled = t.scrollLeft <= 4
     next.disabled = end
   }
   const go = (d: number) => {
-    const list = items()
-    const el = list[Math.max(0, Math.min(list.length - 1, current() + d))]
-    if (el) track.scrollTo({ left: el.offsetLeft - track.offsetLeft, behavior: 'smooth' })
+    const t = track()
+    if (!t) return
+    const list = items(t)
+    const el = list[Math.max(0, Math.min(list.length - 1, current(t) + d))]
+    if (el) t.scrollTo({ left: el.offsetLeft - t.offsetLeft, behavior: 'smooth' })
   }
+  const show = (i: number) => {
+    tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i ? 'true' : 'false'))
+    panes.forEach((p, n) => (p.hidden = n !== i))
+    try {
+      history.replaceState(null, '', i ? `#${encodeURIComponent(tabs[i].textContent!.trim().toLowerCase().replace(/\s+/g, '-'))}` : location.pathname)
+    } catch {}
+    update()
+  }
+  tabs.forEach((b, i) => b.addEventListener('click', () => show(i)))
+  const fromHash = tabs.findIndex(
+    (b) => `#${encodeURIComponent(b.textContent!.trim().toLowerCase().replace(/\s+/g, '-'))}` === location.hash,
+  )
+  if (fromHash > 0) show(fromHash)
   prev.addEventListener('click', () => go(-1))
   next.addEventListener('click', () => go(1))
-  track.addEventListener('scroll', update, { passive: true })
+  root.querySelectorAll<HTMLElement>('.bx-slides').forEach((t) => t.addEventListener('scroll', update, { passive: true }))
+  root.addEventListener('scroll', update, { passive: true })
   window.addEventListener('resize', update)
   // a mouse wheel (up/down) moves the slides left/right
-  track.addEventListener(
+  root.addEventListener(
     'wheel',
     (e) => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      const t = track()
+      if (t && t.contains(e.target as Node) && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
         e.preventDefault()
-        track.scrollLeft += e.deltaY
+        t.scrollLeft += e.deltaY
       }
     },
     { passive: false },
@@ -147,8 +185,42 @@ const { Content } = await render(entry)
     line-height: 1.1;
     color: var(--white);
   }
+  .tabs {
+    display: flex;
+    gap: 1.4rem;
+    margin: 0 0 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab {
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: clamp(1.15rem, 3.4vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--grey);
+    opacity: 0.55;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab:hover {
+    opacity: 0.85;
+  }
+  .tab[aria-selected='true'] {
+    color: var(--white);
+    opacity: 1;
+  }
   .box {
     width: 100%;
+    height: 600px;
+    flex: 0 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -159,21 +231,83 @@ const { Content } = await render(entry)
     box-shadow: 0 18px 30px -14px var(--bx-shadow);
     overflow: hidden;
   }
-  .title {
+  .box :global(.bx-title) {
     margin: 0 0 0.4rem;
     font-size: clamp(1.2rem, 3vw, 1.6rem);
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--white);
   }
-  .dek {
+  .box :global(.bx-dek) {
     margin: 0 0 1.2rem;
     font-size: 1rem;
     line-height: 1.6;
     color: var(--grey);
   }
-  /* the slides: every card and every step, side by side */
   .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .body :global(.bx-pane) {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .body :global(.bx-pane[hidden]) {
+    display: none;
+  }
+  .body :global(.bx-empty) {
+    margin: 0.5rem 0 0;
+    color: var(--grey);
+  }
+  /* text and tables scroll inside the box, never the page */
+  .body :global(.bx-scroll) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    line-height: 1.65;
+  }
+  .body :global(.bx-scroll p) {
+    margin: 0 0 1rem;
+  }
+  .body :global(.bx-scroll em) {
+    color: var(--grey);
+  }
+  .body :global(.bx-table) {
+    overflow-x: auto;
+  }
+  .body :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  .body :global(th) {
+    text-align: left;
+    font-weight: 600;
+    color: var(--white);
+    background: var(--bx-card);
+  }
+  .body :global(th),
+  .body :global(td) {
+    padding: 0.6rem 0.8rem;
+    vertical-align: top;
+  }
+  .body :global(tbody tr:nth-child(even) td) {
+    background: var(--bx-card);
+  }
+  .body :global(th:first-child),
+  .body :global(td:first-child) {
+    border-radius: 8px 0 0 8px;
+  }
+  .body :global(th:last-child),
+  .body :global(td:last-child) {
+    border-radius: 0 8px 8px 0;
+  }
+  /* the slides: every card and every step, side by side */
+  .body :global(.bx-slides) {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
@@ -184,13 +318,13 @@ const { Content } = await render(entry)
     scrollbar-width: none;
     outline: none;
   }
-  .body::-webkit-scrollbar {
+  .body :global(.bx-slides)::-webkit-scrollbar {
     display: none;
   }
-  .body :global(h2) {
+  .body :global(h2:not(.bx-title)) {
     display: none;
   }
-  .body :global(.nl-plan),
+  .body :global(.nl-plan:not(.bx-slides)),
   .body :global(.nl-cards),
   .body :global(.nl-timeline) {
     display: contents;
@@ -268,6 +402,9 @@ const { Content } = await render(entry)
     color: var(--white);
     background: var(--bx-tag);
   }
+  .nav[hidden] {
+    display: none;
+  }
   .nav {
     display: flex;
     align-items: center;
@@ -302,7 +439,13 @@ const { Content } = await render(entry)
     .box {
       padding: 25px 20px;
     }
-    .dek {
+    .box {
+      height: 640px;
+    }
+    .tabs {
+      gap: 1rem;
+    }
+    .box :global(.bx-dek) {
       font-size: 0.92rem;
     }
     .body :global(.nl-card),

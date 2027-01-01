@@ -119,3 +119,64 @@ export function onlySection(body, opt) {
   const dek = r.intro.replace(/\s+/g, ' ').replace(/\*\*|__/g, '').trim()
   return { body: out.join('\n').trim(), dek, title: opt.title, log: `only « ${opt.section} » (${r.cards} cards, ${r.steps} steps)` }
 }
+
+// plain HTML for a section that has no special layout: paragraphs, ### titles, lists, tables
+function simple(sectionBody) {
+  let html = ''
+  for (const block of sectionBody.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean)) {
+    const ls = block.split('\n')
+    if (ls[0].startsWith('|')) {
+      const { head, rows } = table(ls)
+      html += '<div class="bx-table"><table><thead><tr>' + head.map((c) => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>'
+      html += rows.map((r) => '<tr>' + head.map((_, i) => `<td>${inline(r[i] ?? '')}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>'
+    } else if (/^#{3,6} /.test(ls[0])) html += `<h3>${inline(ls[0].replace(/^#+ /, ''))}</h3>`
+    else if (/^[-*] /.test(ls[0])) html += '<ul>' + ls.filter((l) => /^[-*] /.test(l)).map((l) => `<li>${inline(l.slice(2))}</li>`).join('') + '</ul>'
+    else html += `<p>${inline(ls.join(' '))}</p>`
+  }
+  return html
+}
+
+function sectionOf(body, heading) {
+  const lines = body.split('\n')
+  const start = lines.findIndex((l) => { const m = /^(#{2,3}) (.+)$/.exec(l); return m && norm(m[2]) === norm(heading) })
+  if (start < 0) return null
+  const level = /^(#+)/.exec(lines[start])[1].length
+  let end = lines.findIndex((l, i) => i > start && new RegExp(`^#{1,${level}} \\S`).test(l))
+  if (end < 0) end = lines.length
+  return lines.slice(start + 1, end).join('\n')
+}
+
+/**
+ * A page made of tabs (shown above one box); each tab shows one Notion section:
+ *   "_only": { "ia-lab": { "box": true, "title": "IA Lab", "tabs": [
+ *       { "label": "Plan d'action", "section": "Plan d'action effectif 2027", "title": "…", "layout": "plan" },
+ *       { "label": "Budget", "section": "Budget" } ] } }
+ * layout "plan": the section's intro, then its ### cards and table rows as left/right slides.
+ * Otherwise the section is shown as it is (text, lists, tables). A section not found in Notion shows « Bientôt ».
+ */
+export function tabbedPage(body, opt) {
+  const panes = []
+  const log = []
+  let dek = ''
+  opt.tabs.forEach((tab, i) => {
+    const src = sectionOf(body, tab.section || tab.label)
+    const title = `<h2 class="bx-title">${inline(tab.title || tab.label)}</h2>`
+    let inner
+    if (src == null) {
+      inner = `${title}<p class="bx-empty">Bientôt.</p>`
+      log.push(`${tab.label}: section « ${tab.section || tab.label} » not in Notion yet`)
+    } else if (tab.layout === 'plan') {
+      const r = plan(src)
+      const intro = r.intro.replace(/\s+/g, ' ').trim()
+      if (!dek) dek = intro.replace(/\*\*|__/g, '')
+      const slides = (r.cardsHtml ? r.cardsHtml : '') + r.parts.map((p) => p.html).join('')
+      inner = `${title}${intro ? `<p class="bx-dek">${inline(intro)}</p>` : ''}<div class="bx-slides nl-plan">${slides}</div>`
+      log.push(`${tab.label}: plan (${r.cards} cards, ${r.steps} steps)`)
+    } else {
+      inner = `${title}<div class="bx-scroll">${simple(src)}</div>`
+      log.push(`${tab.label}: ${src.split(/\s+/).filter(Boolean).length} words`)
+    }
+    panes.push(`<section class="bx-pane" data-tab="${i}"${i ? ' hidden' : ''}>${inner}</section>`)
+  })
+  return { body: panes.join('\n'), dek, title: opt.title, tabs: opt.tabs.map((t) => t.label), log: 'tabs: ' + log.join(' | ') }
+}
