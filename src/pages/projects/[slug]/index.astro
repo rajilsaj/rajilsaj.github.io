@@ -7,7 +7,7 @@ import { defaultLang, getArticle, languagesFor, LANGS } from '~/data/projectPage
 import { projects, PROJECT_TYPES, type Project } from '~/data/projects'
 
 export function getStaticPaths() {
-  return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }))
+  return projects.filter((project) => !project.open).map((project) => ({ params: { slug: project.slug }, props: { project } }))
 }
 
 const { project } = Astro.props as { project: Project }

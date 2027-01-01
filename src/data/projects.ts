@@ -1,6 +1,7 @@
 // Projects shown on rajil.me/projects as a dated list grouped by year (newest first):
 //   2026-12-19: IA Lab, tagline; link, link
-// `date` (YYYY-MM-DD) sets the line's date; without it, `year` is used. Click a name to open /projects/<slug>.
+// `date` (YYYY-MM-DD) sets the line's date; without it, `year` is used. Click a name to open /projects/<slug>,
+// or the project's own site when it has `open`.
 //
 // To add a project: copy one block below, change the slug (used in the URL),
 //    pick a type from PROJECT_TYPES, and fill in the rest.
@@ -27,6 +28,7 @@ export interface Project {
   year?: number
   date?: string // YYYY-MM-DD shown on rajil.me/projects (grouped by year, newest first)
   logo?: string // image in public/, shown at the top of the project page instead of the orange icon
+  open?: string // the project's own site: clicking the name on /projects opens it, and no project page is built
   links?: { label: string; url: string }[]
   demo?: boolean // true = placeholder project
   lang?: 'fr' | 'en' // language the project page opens in (default 'en'); the other one is one click away
@@ -102,5 +104,18 @@ export const projects: Project[] = [
     status: 'Live',
     year: 2026,
     date: '2026-12-19',
+  },
+  {
+    slug: 'bci-agent', // the demo updates itself: wafaso-infra, server/bci-demo
+    name: 'Agent BCI',
+    type: 'web',
+    tagline: 'Web app, live demo of the new website for BCI, a bank in Congo',
+    description:
+      'A redesign of bcicongo.com. The demo is rebuilt and updated by itself each time the code changes.',
+    stack: ['Next.js', 'Strapi', 'Docker', 'GitHub Actions'],
+    status: 'In progress',
+    year: 2027,
+    date: '2027-01-01',
+    open: '/projects/bci-agent',
   },
 ]
