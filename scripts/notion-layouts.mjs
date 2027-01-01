@@ -61,7 +61,19 @@ function plan(sectionBody) {
     html += '</ol>'
     for (const p of paras(t.lines)) html += `<p>${inline(p)}</p>`
   }
-  return { intro: intro.join('\n').trim(), html, cards: cards.length, steps: timelines.reduce((n, t) => n + table(t.lines).rows.length, 0) }
+  const cardsHtml = html.startsWith('<div class="nl-cards">') ? html.slice(0, html.indexOf('</div>', html.lastIndexOf('</section>')) + 6) : ''
+  const parts = timelines.map((t) => {
+    const { rows } = table(t.lines)
+    let h = '<ol class="nl-timeline">'
+    for (const [period = '', actions = '', indicators = ''] of rows) {
+      const m = /^(T\d)\s*(\d{4})?\s*(?:\((.+)\))?$/.exec(period.replace(/\*\*/g, '').trim())
+      const label = m ? `<b>${esc(m[1])}</b>${m[3] ? `<span>${esc(m[3])}</span>` : ''}` : `<b>${inline(period)}</b>`
+      const tags = indicators.split(/\s*·\s*/).filter(Boolean).map((x) => `<li>${inline(x)}</li>`).join('')
+      h += `<li class="nl-step"><div class="nl-when">${label}</div><div class="nl-what"><p>${inline(actions)}</p>${tags ? `<ul class="nl-tags">${tags}</ul>` : ''}</div></li>`
+    }
+    return { title: t.title, html: h + '</ol>' }
+  })
+  return { intro: intro.join('\n').trim(), html, cardsHtml, parts, cards: cards.length, steps: timelines.reduce((n, t) => n + table(t.lines).rows.length, 0) }
 }
 
 const LAYOUTS = { plan }
@@ -85,4 +97,25 @@ export function applyLayouts(body, chosen = {}) {
     log.push(`${heading} → ${kind} (${r.cards} cards, ${r.steps} steps)`)
   }
   return { body, log }
+}
+
+/**
+ * A page that shows one Notion section only, laid out as a full page:
+ *   "_only": { "ia-lab": { "section": "Plan d'action effectif 2027", "title": "…", "axes": "Les trois axes" } }
+ * The section's opening paragraph becomes the page's dek; its ### cards get their own heading (axes);
+ * each ### table becomes a section of its own (timeline). Everything else on the Notion page is left out.
+ */
+export function onlySection(body, opt) {
+  const lines = body.split('\n')
+  const start = lines.findIndex((l) => { const m = /^(#{2,3}) (.+)$/.exec(l); return m && norm(m[2]) === norm(opt.section) })
+  if (start < 0) return null
+  const level = /^(#+)/.exec(lines[start])[1].length
+  let end = lines.findIndex((l, i) => i > start && new RegExp(`^#{1,${level}} \\S`).test(l))
+  if (end < 0) end = lines.length
+  const r = plan(lines.slice(start + 1, end).join('\n'))
+  const out = []
+  if (r.cardsHtml) out.push(`## ${opt.axes || 'Les axes'}`, '', `<div class="nl-plan">${r.cardsHtml}</div>`, '')
+  for (const p of r.parts) out.push(`## ${p.title}`, '', `<div class="nl-plan">${p.html}</div>`, '')
+  const dek = r.intro.replace(/\s+/g, ' ').replace(/\*\*|__/g, '').trim()
+  return { body: out.join('\n').trim(), dek, title: opt.title, log: `only « ${opt.section} » (${r.cards} cards, ${r.steps} steps)` }
 }

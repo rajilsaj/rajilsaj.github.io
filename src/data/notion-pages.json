@@ -2,14 +2,20 @@
   "_help": "Project pages whose text comes from Notion. Put the link (or ID) of each Notion page, per language. Leave empty to keep the Markdown file in src/content/projects/<lang>/<slug>.md.",
   "_new": {
     "_help": "Optional: the only sections that get the orange « new » dot, per page (exact heading text). Without an entry, headings added in the last 14 days get it.",
-    "ia-lab": [
-      "Plan d'action effectif 2027"
-    ]
+    "ia-lab": []
   },
   "_layouts": {
     "_help": "Optional: sections laid out by the website, per page (exact heading text → layout). Layouts live in scripts/notion-layouts.mjs: « plan » = numbered cards for the ### sub-sections + a timeline for a table.",
     "ia-lab": {
       "Plan d'action effectif 2027": "plan"
+    }
+  },
+  "_only": {
+    "_help": "Optional: show only one Notion section on the page, laid out as the whole page (scripts/notion-layouts.mjs, onlySection). title/axes are optional.",
+    "ia-lab": {
+      "section": "Plan d'action effectif 2027",
+      "title": "IA Lab · Plan d'action 2027",
+      "axes": "Trois axes"
     }
   },
   "ia-lab": {
