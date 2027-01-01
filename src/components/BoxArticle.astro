@@ -1,5 +1,6 @@
 ---
-// Minimal project page: nothing but one box in the middle of the page (title, subtitle, text).
+// Minimal project page: one box in the middle of a page that never scrolls (title, subtitle, then the
+// cards and steps of the text as slides that scroll left/right).
 // Used when the page's front matter has `box: true` (set by notion-sync from "_only" › "box" in notion-pages.json).
 import '@fontsource-variable/inter'
 import { render, type CollectionEntry } from 'astro:content'
@@ -15,14 +16,74 @@ const { Content } = await render(entry)
   <article class="box">
     <h1>{entry.data.title}</h1>
     {entry.data.dek && <p class="dek">{entry.data.dek}</p>}
-    <div class="body"><Content /></div>
+    <div class="body" id="slides" tabindex="0" aria-label="Diapositives"><Content /></div>
+    <div class="nav">
+      <span class="count" id="count"></span>
+      <button type="button" id="prev" aria-label="Précédent">←</button>
+      <button type="button" id="next" aria-label="Suivant">→</button>
+    </div>
   </article>
 </main>
+
+<script>
+  const track = document.getElementById('slides') as HTMLElement
+  const items = () => Array.from(track.querySelectorAll<HTMLElement>('.nl-card, .nl-step'))
+  const count = document.getElementById('count') as HTMLElement
+  const prev = document.getElementById('prev') as HTMLButtonElement
+  const next = document.getElementById('next') as HTMLButtonElement
+  const current = () => {
+    const x = track.scrollLeft + 4
+    const list = items()
+    let i = 0
+    list.forEach((el, n) => {
+      if (el.offsetLeft - track.offsetLeft <= x) i = n
+    })
+    return i
+  }
+  const update = () => {
+    const list = items()
+    const i = current()
+    const end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4
+    count.textContent = `${end ? list.length : i + 1} / ${list.length}`
+    prev.disabled = track.scrollLeft <= 4
+    next.disabled = end
+  }
+  const go = (d: number) => {
+    const list = items()
+    const el = list[Math.max(0, Math.min(list.length - 1, current() + d))]
+    if (el) track.scrollTo({ left: el.offsetLeft - track.offsetLeft, behavior: 'smooth' })
+  }
+  prev.addEventListener('click', () => go(-1))
+  next.addEventListener('click', () => go(1))
+  track.addEventListener('scroll', update, { passive: true })
+  window.addEventListener('resize', update)
+  // a mouse wheel (up/down) moves the slides left/right
+  track.addEventListener(
+    'wheel',
+    (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault()
+        track.scrollLeft += e.deltaY
+      }
+    },
+    { passive: false },
+  )
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') go(1)
+    if (e.key === 'ArrowLeft') go(-1)
+  })
+  update()
+</script>
 
 <style>
   :global(html.dark),
   :global(html.dark body) {
     background: #262624;
+    height: 100%;
+    overflow: hidden;
+  }
+  :global(.site-copy) {
+    display: none;
   }
   .page {
     --text: #d9d8d2;
@@ -30,69 +91,88 @@ const { Content } = await render(entry)
     --grey: #8f8e88;
     --accent: #d97757;
     --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
     display: grid;
     place-items: center;
-    padding: 40px 16px;
+    padding: 24px 16px;
     box-sizing: border-box;
+    overflow: hidden;
     font-family: 'Inter Variable', system-ui, sans-serif;
     color: var(--text);
   }
   .box {
     width: min(100%, 960px);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
     padding: 25px 50px;
     border-radius: 14px;
     background: #141413;
     box-shadow: 0 18px 30px -14px rgba(0, 0, 0, 0.75);
+    overflow: hidden;
   }
   h1 {
-    margin: 0 0 0.5rem;
-    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    margin: 0 0 0.4rem;
+    font-size: clamp(1.4rem, 3.6vw, 2rem);
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--white);
   }
   .dek {
-    margin: 0 0 0.5rem;
-    font-size: 1.05rem;
-    line-height: 1.65;
+    margin: 0 0 1.2rem;
+    font-size: 1rem;
+    line-height: 1.6;
     color: var(--grey);
   }
-  .body :global(h2) {
-    margin: 2rem 0 1rem;
-    font-family: var(--mono);
-    font-size: 0.85rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--white);
+  /* the slides: every card and every step, side by side */
+  .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    outline: none;
   }
-  .body :global(h2 a) {
-    color: inherit;
-    text-decoration: none;
-  }
-  .body :global(h2 svg) {
+  .body::-webkit-scrollbar {
     display: none;
   }
-  .body :global(.nl-cards) {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 1rem;
+  .body :global(h2) {
+    display: none;
   }
-  .body :global(.nl-card) {
+  .body :global(.nl-plan),
+  .body :global(.nl-cards),
+  .body :global(.nl-timeline) {
+    display: contents;
+  }
+  .body :global(.nl-card),
+  .body :global(.nl-step) {
+    flex: 0 0 300px;
+    box-sizing: border-box;
+    margin: 0;
     padding: 1.2rem 1.2rem 1.1rem;
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.045);
+    scroll-snap-align: start;
+    overflow-y: auto;
+    scrollbar-width: none;
+    list-style: none;
   }
   .body :global(.nl-num) {
     display: block;
     margin-bottom: 0.7rem;
     font-family: var(--mono);
-    font-size: 1.6rem;
+    font-size: 1.5rem;
     font-weight: 600;
     line-height: 1;
     color: var(--accent);
+  }
+  .body :global(.nl-num)::before {
+    content: 'Axe ';
   }
   .body :global(.nl-card h3) {
     margin: 0 0 0.5rem;
@@ -105,35 +185,26 @@ const { Content } = await render(entry)
     font-size: 0.95rem;
     line-height: 1.6;
   }
-  .body :global(.nl-timeline) {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .body :global(.nl-step) {
-    display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
-    gap: 0.4rem 1.5rem;
-    padding: 1rem 0;
+  .body :global(.nl-when) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin-bottom: 0.7rem;
   }
   .body :global(.nl-when b) {
-    display: block;
     font-family: var(--mono);
-    font-size: 1.4rem;
-    line-height: 1.1;
-    color: var(--white);
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--accent);
   }
   .body :global(.nl-when span) {
-    display: block;
-    margin-top: 0.3rem;
-    font-size: 0.82rem;
-    line-height: 1.4;
+    font-size: 0.85rem;
     color: var(--grey);
   }
   .body :global(.nl-what p) {
-    margin: 0 0 0.6rem;
-    font-size: 1rem;
-    line-height: 1.65;
+    margin: 0 0 0.8rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
   }
   .body :global(.nl-tags) {
     display: flex;
@@ -146,35 +217,51 @@ const { Content } = await render(entry)
   .body :global(.nl-tags li) {
     padding: 0.15rem 0.65rem;
     border-radius: 999px;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     line-height: 1.5;
     color: var(--white);
     background: rgba(217, 119, 87, 0.16);
   }
-  .body :global(p) {
-    line-height: 1.7;
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
   }
-  .body :global(a) {
-    color: inherit;
+  .count {
+    margin-right: auto;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--grey);
+  }
+  .nav button {
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--white);
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .nav button:disabled {
+    opacity: 0.3;
+    cursor: default;
   }
   @media (max-width: 560px) {
     .page {
-      padding: 16px 10px;
-      place-items: start center;
+      padding: 12px 10px;
     }
     .box {
       padding: 25px 20px;
     }
+    .dek {
+      font-size: 0.92rem;
+    }
+    .body :global(.nl-card),
     .body :global(.nl-step) {
-      grid-template-columns: 1fr;
-    }
-    .body :global(.nl-when) {
-      display: flex;
-      align-items: baseline;
-      gap: 0.6rem;
-    }
-    .body :global(.nl-when span) {
-      margin: 0;
+      flex-basis: 86%;
     }
   }
 </style>
