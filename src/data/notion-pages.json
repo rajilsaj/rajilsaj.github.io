@@ -11,11 +11,12 @@
     }
   },
   "_only": {
-    "_help": "Optional: show only one Notion section on the page, laid out as the whole page (scripts/notion-layouts.mjs, onlySection). title/axes are optional.",
+    "_help": "Optional: show only one Notion section on the page, laid out as the whole page (scripts/notion-layouts.mjs, onlySection). title/axes are optional. box: true = minimal page, nothing but one box in the middle.",
     "ia-lab": {
       "section": "Plan d'action effectif 2027",
       "title": "IA Lab · Plan d'action 2027",
-      "axes": "Trois axes"
+      "axes": "Trois axes",
+      "box": true
     }
   },
   "ia-lab": {
