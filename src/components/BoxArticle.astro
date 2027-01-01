@@ -13,8 +13,10 @@ const { Content } = await render(entry)
 ---
 
 <main class="page">
+  <div class="stack">
+  <h1 class="above">Plan d'action</h1>
   <article class="box">
-    <h1>{entry.data.title}</h1>
+    <h2 class="title">{entry.data.title}</h2>
     {entry.data.dek && <p class="dek">{entry.data.dek}</p>}
     <div class="body" id="slides" tabindex="0" aria-label="Diapositives"><Content /></div>
     <div class="nav">
@@ -23,6 +25,7 @@ const { Content } = await render(entry)
       <button type="button" id="next" aria-label="Suivant">→</button>
     </div>
   </article>
+  </div>
 </main>
 
 <script>
@@ -76,9 +79,35 @@ const { Content } = await render(entry)
 </script>
 
 <style>
+  /* black & white: follows the device (dark mode → black, light mode → white) */
+  :global(html.dark) {
+    color-scheme: light dark;
+    --bx-page: #f1f1f1;
+    --bx-box: #ffffff;
+    --bx-card: #f4f4f4;
+    --bx-tag: #e6e6e6;
+    --bx-btn: #ececec;
+    --bx-text: #1a1a1a;
+    --bx-strong: #000000;
+    --bx-grey: #6b6b6b;
+    --bx-shadow: rgba(0, 0, 0, 0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(html.dark) {
+      --bx-page: #1a1a1a;
+      --bx-box: #000000;
+      --bx-card: #141414;
+      --bx-tag: #262626;
+      --bx-btn: #1f1f1f;
+      --bx-text: #e6e6e6;
+      --bx-strong: #ffffff;
+      --bx-grey: #8c8c8c;
+      --bx-shadow: rgba(0, 0, 0, 0.8);
+    }
+  }
   :global(html.dark),
   :global(html.dark body) {
-    background: #262624;
+    background: var(--bx-page);
     height: 100%;
     overflow: hidden;
   }
@@ -86,14 +115,15 @@ const { Content } = await render(entry)
     display: none;
   }
   .page {
-    --text: #d9d8d2;
-    --white: #f5f4ef;
-    --grey: #8f8e88;
-    --accent: #d97757;
+    --text: var(--bx-text);
+    --white: var(--bx-strong);
+    --grey: var(--bx-grey);
+    --accent: var(--bx-strong);
     --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
     height: 100vh;
     height: 100dvh;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
     padding: 24px 16px;
     box-sizing: border-box;
@@ -101,21 +131,37 @@ const { Content } = await render(entry)
     font-family: 'Inter Variable', system-ui, sans-serif;
     color: var(--text);
   }
-  .box {
-    width: min(100%, 960px);
+  .stack {
+    width: 100%;
+    max-width: 960px;
     max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .above {
+    margin: 0 0 14px;
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--white);
+  }
+  .box {
+    width: 100%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     padding: 25px 50px;
     border-radius: 14px;
-    background: #141413;
-    box-shadow: 0 18px 30px -14px rgba(0, 0, 0, 0.75);
+    background: var(--bx-box);
+    box-shadow: 0 18px 30px -14px var(--bx-shadow);
     overflow: hidden;
   }
-  h1 {
+  .title {
     margin: 0 0 0.4rem;
-    font-size: clamp(1.4rem, 3.6vw, 2rem);
+    font-size: clamp(1.2rem, 3vw, 1.6rem);
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--white);
@@ -156,7 +202,7 @@ const { Content } = await render(entry)
     margin: 0;
     padding: 1.2rem 1.2rem 1.1rem;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.045);
+    background: var(--bx-card);
     scroll-snap-align: start;
     overflow-y: auto;
     scrollbar-width: none;
@@ -220,7 +266,7 @@ const { Content } = await render(entry)
     font-size: 0.8rem;
     line-height: 1.5;
     color: var(--white);
-    background: rgba(217, 119, 87, 0.16);
+    background: var(--bx-tag);
   }
   .nav {
     display: flex;
@@ -240,7 +286,7 @@ const { Content } = await render(entry)
     height: 2.2rem;
     border: 0;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--bx-btn);
     color: var(--white);
     font-size: 1rem;
     cursor: pointer;
