@@ -64,7 +64,8 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
   integrations: [
-    sitemap(),
+    // private pages (Google sign-in on the server) stay out of the sitemap
+    sitemap({ filter: (url) => !/\/(run|path|tree|kprep|test|resolutions2027)(\/|$)/.test(new URL(url).pathname) }),
     expressiveCode({
       themes: siteConfig.themes.include,
       useDarkModeMediaQuery: false,

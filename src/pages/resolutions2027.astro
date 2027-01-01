@@ -1,0 +1,179 @@
+---
+// rajil.me/resolutions2027 — Rajil's resolutions for 2027, as he dictated them (Dec 31, 2026).
+// Private: Caddy asks porte (Google sign-in, svembe@gmail.com only) before serving it — wafaso-infra server/Caddyfile (@prive).
+import PlainLayout from '~/layouts/PlainLayout.astro'
+
+type Line = { text: string; href?: string; link?: string }
+const halves: { when: string; label: string; goal: Line }[] = [
+  { when: 'January → June', label: 'First half', goal: { text: 'Save money and buy a car by June 2027.', href: '/harada/car/', link: 'plan' } },
+  { when: 'June → December', label: 'Second half', goal: { text: 'Run the Cape Fear Marathon.', href: '/run', link: 'running log' } },
+]
+const groups: { title: string; lines: Line[] }[] = [
+  {
+    title: 'Learn',
+    lines: [
+      { text: 'C++' },
+      { text: 'Photography', href: '/harada/photo/', link: 'plan' },
+      { text: 'Swimming', href: '/harada/swim/', link: 'plan' },
+    ],
+  },
+  {
+    title: 'Love',
+    lines: [
+      { text: 'In the second half of the year: a serious relationship with a girlfriend.' },
+      { text: 'One year after we start: the engagement, a fiancée, and the dowry.' },
+    ],
+  },
+  { title: 'One personal project', lines: [{ text: 'The agriculture project.' }] },
+  {
+    title: 'Improve',
+    lines: [
+      { text: 'My English — work hard on it, every day.' },
+      { text: 'Build apps.' },
+      { text: 'Build muscle.' },
+      { text: 'Change my dressing style.' },
+    ],
+  },
+  {
+    title: 'How',
+    lines: [
+      { text: 'Discipline and consistency in every plan.' },
+      { text: 'Strict schedules, written plans, kept.' },
+    ],
+  },
+]
+---
+
+<PlainLayout title="Resolutions 2027 · Rajil Vembe" description="Rajil's resolutions for 2027.">
+  <main class="wrap">
+    <nav class="top"><a href="/">← rajil.me</a></nav>
+    <h1>2027</h1>
+    <p class="sub">One big goal per half of the year. Everything else, steady.</p>
+
+    <div class="halves">
+      {
+        halves.map((h) => (
+          <section class="half">
+            <p class="when">{h.label} · {h.when}</p>
+            <p class="goal">
+              {h.goal.text}
+              {h.goal.href && <> <a href={h.goal.href}>{h.goal.link} →</a></>}
+            </p>
+          </section>
+        ))
+      }
+    </div>
+
+    {
+      groups.map((g) => (
+        <section class="group">
+          <h2>{g.title}</h2>
+          <ul>
+            {g.lines.map((l) => (
+              <li>
+                {l.text}
+                {l.href && <> <a href={l.href}>{l.link} →</a></>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </main>
+</PlainLayout>
+
+<style>
+  .wrap {
+    width: min(100%, 720px);
+    margin: 0 auto;
+    padding: 1.25rem 1rem 3rem;
+  }
+  .top a {
+    font-size: 0.875rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .top a:hover {
+    color: var(--ink);
+  }
+  h1 {
+    margin: 2.2rem 0 0.4rem;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-weight: 700;
+    font-size: clamp(3rem, 12vw, 4.6rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  .sub {
+    margin: 0 0 2rem;
+    color: var(--muted);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.05rem;
+  }
+  .halves {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.6rem 2.4rem;
+    margin: 0 0 2.6rem;
+  }
+  @media (min-width: 620px) {
+    .halves {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .when {
+    margin: 0 0 0.35rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .goal {
+    margin: 0;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.35rem, 4.5vw, 1.6rem);
+    line-height: 1.25;
+    color: var(--ink);
+  }
+  .goal a {
+    font-weight: 400;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .group {
+    margin: 0 0 1.9rem;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    margin: 0 0 0.45rem;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  a {
+    color: #1a9bf0;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  :global(html.dark) main a:not(.top a) {
+    color: #5cb8ff;
+  }
+</style>
