@@ -18,6 +18,17 @@ const dates: { when: string; what: string }[] = [
   { when: 'Second half', what: 'Marathon training and race · a serious relationship.' },
   { when: 'October', what: 'I turn 37.' },
 ]
+// plans for later: anything that is not for 2027 goes here
+const later: { title: string; lines: Line[] }[] = [
+  {
+    title: 'Houses: buy, fix, rent',
+    lines: [
+      { text: 'Buy land with a house already on it, in a well-known neighbourhood.' },
+      { text: 'Repair and fix it up, then rent it out.' },
+      { text: 'Brazzaville first, then Pointe-Noire.' },
+    ],
+  },
+]
 // everything else supports the two goals
 const groups: { title: string; lines: Line[] }[] = [
   {
@@ -51,7 +62,10 @@ const groups: { title: string; lines: Line[] }[] = [
   },
   {
     title: 'Sleep',
-    lines: [{ text: 'In bed by 10 p.m., up at 4 a.m. to run. Every day, weekends too.' }],
+    lines: [
+      { text: 'Lights out at 9 p.m., up at 4:30 a.m. — 7½ hours of sleep.' },
+      { text: 'Stretch 4:30 → 5:00, run at 5:00. Every day, weekends too.' },
+    ],
   },
   {
     title: 'Improve',
@@ -123,6 +137,22 @@ const groups: { title: string; lines: Line[] }[] = [
         </section>
       ))
     }
+    <section class="later">
+      <h2 class="big">2028</h2>
+      <p class="sub">Plans for later. Anything that is not for 2027 goes here.</p>
+      {
+        later.map((g) => (
+          <section class="group">
+            <h2>{g.title}</h2>
+            <ul>
+              {g.lines.map((l) => (
+                <li>{l.text}</li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </section>
   </main>
 </PlainLayout>
 
@@ -192,6 +222,19 @@ const groups: { title: string; lines: Line[] }[] = [
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    color: var(--muted);
+  }
+  .later {
+    margin-top: 3.2rem;
+  }
+  h2.big {
+    margin: 0 0 0.4rem;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-weight: 700;
+    font-size: clamp(2.2rem, 9vw, 3.2rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    text-transform: none;
     color: var(--muted);
   }
   .group {
