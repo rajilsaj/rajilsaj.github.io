@@ -1,0 +1,88 @@
+// Website-side layouts for chosen sections of Notion-backed project pages.
+// The text stays in Notion; notion-pages.json says which section gets which layout:
+//   "_layouts": { "ia-lab": { "Plan d'action effectif 2027": "plan" } }
+//
+// Layout "plan": the section's opening paragraphs stay as they are; each ### sub-section with a table
+// becomes a timeline (one step per row: period, actions, indicators as tags); the other ### sub-sections
+// become numbered cards, side by side. Everything is plain HTML with .nl-* classes (styles in ProjectArticle).
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+// inline Markdown from notion-to-md -> HTML: links, bold, italic, code (no raw HTML passes through)
+export const inline = (s) =>
+  esc(s.trim())
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+|mailto:[^)\s]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])[*_]([^*_\s][^*_]*?)[*_](?=[\s).,;:!?]|$)/g, '$1<em>$2</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+const norm = (t) => t.replace(/[‘’ʼ]/g, "'").replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
+
+function table(lines) {
+  const rows = lines
+    .filter((l) => l.trim().startsWith('|') && !/^\|\s*:?-{2,}/.test(l.trim()))
+    .map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()))
+  return { head: rows[0] ?? [], rows: rows.slice(1) }
+}
+
+function plan(sectionBody) {
+  const lines = sectionBody.split('\n')
+  const intro = []
+  const subs = []
+  let cur = null
+  for (const l of lines) {
+    const m = /^### (.+)$/.exec(l)
+    if (m) subs.push((cur = { title: m[1].trim(), lines: [] }))
+    else if (cur) cur.lines.push(l)
+    else intro.push(l)
+  }
+  const paras = (ls) =>
+    ls.join('\n').split(/\n\s*\n/).map((p) => p.trim()).filter((p) => p && !p.startsWith('|'))
+  const cards = subs.filter((s) => !s.lines.some((l) => l.trim().startsWith('|')))
+  const timelines = subs.filter((s) => s.lines.some((l) => l.trim().startsWith('|')))
+  let html = ''
+  if (cards.length) {
+    html += '<div class="nl-cards">'
+    cards.forEach((c, i) => {
+      const num = /^(\d+)[.)]\s*(.+)$/.exec(c.title)
+      html += `<section class="nl-card"><span class="nl-num">${num ? num[1] : i + 1}</span><h3>${inline(num ? num[2] : c.title)}</h3>`
+      for (const p of paras(c.lines)) html += `<p>${inline(p)}</p>`
+      html += '</section>'
+    })
+    html += '</div>'
+  }
+  for (const t of timelines) {
+    const { rows } = table(t.lines)
+    html += `<h3 class="nl-sub">${inline(t.title)}</h3><ol class="nl-timeline">`
+    for (const [period = '', actions = '', indicators = ''] of rows) {
+      const m = /^(T\d)\s*(\d{4})?\s*(?:\((.+)\))?$/.exec(period.replace(/\*\*/g, '').trim())
+      const label = m ? `<b>${esc(m[1])}</b>${m[3] ? `<span>${esc(m[3])}</span>` : ''}` : `<b>${inline(period)}</b>`
+      const tags = indicators.split(/\s*·\s*/).filter(Boolean).map((x) => `<li>${inline(x)}</li>`).join('')
+      html += `<li class="nl-step"><div class="nl-when">${label}</div><div class="nl-what"><p>${inline(actions)}</p>${tags ? `<ul class="nl-tags">${tags}</ul>` : ''}</div></li>`
+    }
+    html += '</ol>'
+    for (const p of paras(t.lines)) html += `<p>${inline(p)}</p>`
+  }
+  return { intro: intro.join('\n').trim(), html, cards: cards.length, steps: timelines.reduce((n, t) => n + table(t.lines).rows.length, 0) }
+}
+
+const LAYOUTS = { plan }
+
+/** Apply the layouts chosen for one page to its Markdown body. Returns the new body and a log line per section. */
+export function applyLayouts(body, chosen = {}) {
+  const log = []
+  for (const [heading, kind] of Object.entries(chosen)) {
+    const fn = LAYOUTS[kind]
+    if (!fn) { log.push(`unknown layout « ${kind} »`); continue }
+    const lines = body.split('\n')
+    const start = lines.findIndex((l) => { const m = /^(#{2,3}) (.+)$/.exec(l); return m && norm(m[2]) === norm(heading) })
+    if (start < 0) { log.push(`section not found: ${heading}`); continue }
+    const level = /^(#+)/.exec(lines[start])[1].length
+    let end = lines.findIndex((l, i) => i > start && new RegExp(`^#{1,${level}} \\S`).test(l))
+    if (end < 0) end = lines.length
+    const r = fn(lines.slice(start + 1, end).join('\n'))
+    const block = `<div class="nl-${kind}">${r.html}</div>`
+    const out = [lines[start], '', r.intro, '', block, '']
+    body = [...lines.slice(0, start), ...out, ...lines.slice(end)].join('\n').replace(/\n{3,}/g, '\n\n')
+    log.push(`${heading} → ${kind} (${r.cards} cards, ${r.steps} steps)`)
+  }
+  return { body, log }
+}

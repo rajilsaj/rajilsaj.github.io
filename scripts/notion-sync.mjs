@@ -13,6 +13,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { applyLayouts } from './notion-layouts.mjs'
 import { Client } from '@notionhq/client'
 import { NotionToMarkdown } from 'notion-to-md'
 
@@ -126,7 +127,11 @@ async function main() {
       const file = path.join(ROOT, 'src/content/projects', lang, `${slug}.md`)
       try {
         const page = await pageToMarkdown(notion, id)
-        const { title, dek, body, edited } = page
+        const { title, dek, edited } = page
+        // « _layouts » in notion-pages.json: chosen sections get a website-side layout (scripts/notion-layouts.mjs)
+        const laid = applyLayouts(page.body, config._layouts?.[slug])
+        const body = laid.body
+        laid.log.forEach((l) => console.log(`[notion] ${slug} layout: ${l}`))
         // « _new » in notion-pages.json picks the sections that get the orange dot by hand
         const picked = config._new?.[slug]
         const newSections = Array.isArray(picked) ? picked : page.newSections

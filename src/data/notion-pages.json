@@ -6,6 +6,12 @@
       "Plan d'action effectif 2027"
     ]
   },
+  "_layouts": {
+    "_help": "Optional: sections laid out by the website, per page (exact heading text → layout). Layouts live in scripts/notion-layouts.mjs: « plan » = numbered cards for the ### sub-sections + a timeline for a table.",
+    "ia-lab": {
+      "Plan d'action effectif 2027": "plan"
+    }
+  },
   "ia-lab": {
     "fr": "https://app.notion.com/p/ouilink/ia-lab-3098caf4b1a6804092eaf8319d7a0e97",
     "en": ""
