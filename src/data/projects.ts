@@ -107,9 +107,9 @@ export const projects: Project[] = [
   },
   {
     slug: 'bci-agent', // the demo updates itself: wafaso-infra, server/bci-demo
-    name: 'BCI Website Agent',
+    name: 'Agent BCI',
     type: 'web',
-    tagline: 'Live demo of the new website for BCI, a bank in Congo',
+    tagline: 'Web app, live demo of the new website for BCI, a bank in Congo',
     description:
       'A redesign of bcicongo.com. The demo is rebuilt and updated by itself each time the code changes.',
     stack: ['Next.js', 'Strapi', 'Docker', 'GitHub Actions'],
