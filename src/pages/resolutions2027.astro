@@ -4,17 +4,34 @@
 import PlainLayout from '~/layouts/PlainLayout.astro'
 
 type Line = { text: string; href?: string; link?: string }
+// the only two goals of the year
 const halves: { when: string; label: string; goal: Line }[] = [
-  { when: 'January → June', label: 'First half', goal: { text: 'Save money and buy a car by June 2027.', href: '/harada/car/', link: 'plan' } },
-  { when: 'June → December', label: 'Second half', goal: { text: 'Run the Cape Fear Marathon.', href: '/run', link: 'running log' } },
+  { when: 'January → June', label: 'Goal 1', goal: { text: 'Save money and buy a car by June 2027.', href: '/harada/car/', link: 'plan' } },
+  { when: 'June → December', label: 'Goal 2', goal: { text: 'Run the Cape Fear Marathon.', href: '/run', link: 'running log' } },
 ]
+// the year at a glance
+const dates: { when: string; what: string }[] = [
+  { when: 'Jan → Jun', what: 'No TV shows, no movies. The time goes to my own work.' },
+  { when: 'End of April', what: 'Health check-up: full STI screening.' },
+  { when: 'By June', what: 'The car is bought.' },
+  { when: 'Summer', what: 'Kaplan entrance exam · summer internship.' },
+  { when: 'Second half', what: 'Marathon training and race · a serious relationship.' },
+  { when: 'October', what: 'I turn 37.' },
+]
+// everything else supports the two goals
 const groups: { title: string; lines: Line[] }[] = [
   {
-    title: 'Learn',
+    title: 'Nursing',
     lines: [
-      { text: 'C++' },
-      { text: 'Photography', href: '/harada/photo/', link: 'plan' },
-      { text: 'Swimming', href: '/harada/swim/', link: 'plan' },
+      { text: 'Prepare the Kaplan nursing entrance exam.', href: '/kprep', link: 'tracker' },
+      { text: 'Find an internship for the summer.' },
+    ],
+  },
+  {
+    title: 'Money & family',
+    lines: [
+      { text: 'Build a second source of income, to keep paying Taïra’s school and supporting my parents.' },
+      { text: 'Manage my money better: a budget, every month.' },
     ],
   },
   {
@@ -24,7 +41,18 @@ const groups: { title: string; lines: Line[] }[] = [
       { text: 'One year after we start: the engagement, a fiancée, and the dowry.' },
     ],
   },
-  { title: 'One personal project', lines: [{ text: 'The agriculture project.' }] },
+  {
+    title: 'Learn',
+    lines: [
+      { text: 'C++' },
+      { text: 'Photography', href: '/harada/photo/', link: 'plan' },
+      { text: 'Swimming', href: '/harada/swim/', link: 'plan' },
+    ],
+  },
+  {
+    title: 'Sleep',
+    lines: [{ text: 'In bed by 10 p.m., up at 4 a.m. to run. Every day, weekends too.' }],
+  },
   {
     title: 'Improve',
     lines: [
@@ -34,12 +62,14 @@ const groups: { title: string; lines: Line[] }[] = [
       { text: 'Change my dressing style.' },
     ],
   },
+  { title: 'One personal project', lines: [{ text: 'The agriculture project.' }] },
+  {
+    title: 'Sign up',
+    lines: [{ text: 'A warehouse club membership: BJ’s or Sam’s Club (choose one).' }, { text: 'Strava subscription.' }],
+  },
   {
     title: 'How',
-    lines: [
-      { text: 'Discipline and consistency in every plan.' },
-      { text: 'Strict schedules, written plans, kept.' },
-    ],
+    lines: [{ text: 'Discipline and consistency in every plan.' }, { text: 'Strict schedules, written plans, kept.' }],
   },
 ]
 ---
@@ -48,7 +78,7 @@ const groups: { title: string; lines: Line[] }[] = [
   <main class="wrap">
     <nav class="top"><a href="/">← rajil.me</a></nav>
     <h1>2027</h1>
-    <p class="sub">One big goal per half of the year. Everything else, steady.</p>
+    <p class="sub">The year I turn 37 — preparing for nursing school and for marriage. Two goals. Everything else supports them.</p>
 
     <div class="halves">
       {
@@ -63,6 +93,20 @@ const groups: { title: string; lines: Line[] }[] = [
         ))
       }
     </div>
+
+    <section class="group">
+      <h2>The year at a glance</h2>
+      <dl class="dates">
+        {
+          dates.map((d) => (
+            <>
+              <dt>{d.when}</dt>
+              <dd>{d.what}</dd>
+            </>
+          ))
+        }
+      </dl>
+    </section>
 
     {
       groups.map((g) => (
@@ -152,6 +196,33 @@ const groups: { title: string; lines: Line[] }[] = [
   }
   .group {
     margin: 0 0 1.9rem;
+  }
+  .dates {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.45rem 1.2rem;
+    margin: 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+  .dates dt {
+    color: var(--muted);
+    font-size: 0.98rem;
+    line-height: 1.85;
+  }
+  .dates dd {
+    margin: 0;
+    color: var(--ink);
+  }
+  @media (max-width: 420px) {
+    .dates {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .dates dd {
+      margin: 0 0 0.6rem;
+    }
   }
   ul {
     list-style: none;
