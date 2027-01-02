@@ -70,8 +70,17 @@ jobs:
         env:
           HOST: ${{ secrets.HETZNER_HOST }}
         run: |
-          rsync -az --delete-after --human-readable --stats \
-            dist/ "deploy@${HOST}:/var/www/rajil.me/"
+          # The server sometimes drops a new SSH connection, so try up to 5 times before failing
+          for try in 1 2 3 4 5; do
+            code=0
+            rsync -az --delete-after --human-readable --stats \
+              -e 'ssh -o ConnectTimeout=20' \
+              dist/ "deploy@${HOST}:/var/www/rajil.me/" || code=$?
+            if [ "$code" -eq 0 ]; then exit 0; fi
+            echo "Attempt $try failed (code $code)"
+            if [ "$try" -lt 5 ]; then sleep $((try * 15)); fi
+          done
+          exit "$code"
 
       - name: Check the live site
         run: |
